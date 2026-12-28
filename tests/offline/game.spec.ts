@@ -81,7 +81,7 @@ describe("game", () => {
     it("azurlane - unavailable catalogues", async () => {
         const get = async () => { throw new Error("Timeout") }
         const {text} = await withSDK("azurlane", "axios", {get}, ["Laffey"])
-        assert.match(text, /temporarily unavailable/)
+        assert.equal(text, "Azur Lane data is currently unavailable.")
     })
 
     it("bluearchive - unknown character", async () => {

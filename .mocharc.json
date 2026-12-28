@@ -1,6 +1,6 @@
 {
     "require": "ts-node/register/transpile-only",
-    "reporter": "./test/report.ts",
+    "reporter": "./tests/report.ts",
     "timeout": 10000,
     "exit": true,
     "node-option": ["unhandled-rejections=strict"]
