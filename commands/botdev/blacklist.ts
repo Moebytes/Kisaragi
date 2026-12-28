@@ -93,10 +93,10 @@ export default class Blacklist extends Command {
         } else {
             const exists = await sql.fetchColumn("blacklist", "user id", "user id", id)
             if (exists) {
-                return message.reply("User is already blacklisted!")
+                return this.reply("User is already blacklisted!")
             } else {
                 const user = await discord.users.fetch(id)
-                if (!user) return message.reply("Invalid user id!")
+                if (!user) return this.reply("Invalid user id!")
                 await SQLQuery.insertInto("blacklist", "user id", id)
                 await discord.dmSend(user, blacklistEmbed.setDescription(`You have been blacklisted, and you will no longer be able use Kisaragi bot. Message from developer: **${reason ?? "None provided!"}**`))
                 return this.reply(blacklistEmbed.setDescription(`Blacklisted the user **${user.tag}**!`))

@@ -62,7 +62,7 @@ export default class Binary extends Command {
         const embeds = new Embeds(discord, message)
 
         const input = Functions.combineArgs(args, 1).trim()
-        if (!input) return message.reply(`What do you want to encode/decode ${discord.getEmoji("kannaCurious")}`)
+        if (!input) return this.reply(`What do you want to encode/decode ${discord.getEmoji("kannaCurious")}`)
 
         if (!input.match(/^[01]+$/gm)?.[0]) {
             await this.reply(`**Binary Conversion** ${discord.getEmoji("think")}`)

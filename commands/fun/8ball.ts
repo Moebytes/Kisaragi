@@ -40,7 +40,6 @@ export default class Eightball extends Command {
 
     public run = async (args: string[]) => {
         const discord = this.discord
-        const message = this.message
 
         const responses = [
             `Uhh... maybe? ${discord.getEmoji("tohruThink")}`,
@@ -62,7 +61,7 @@ export default class Eightball extends Command {
         ]
 
         const msg = Functions.combineArgs(args, 1).trim()
-        if (!msg) return message.reply(`Umm... what are you asking ${discord.getEmoji("kannaFacepalm")}`)
+        if (!msg) return this.reply(`Umm... what are you asking ${discord.getEmoji("kannaFacepalm")}`)
         return this.reply(responses[Math.floor(Math.random()*responses.length)])
     }
 }

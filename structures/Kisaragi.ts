@@ -7,7 +7,7 @@
 import {MessagePayload, ChannelType, Client, ClientOptions, Guild, Collection, GuildBasedChannel, MessageFlags,
 ApplicationEmoji, GuildEmoji, Message, MessageTarget, Role, TextChannel, User, PartialMessage, AttachmentBuilder,
 EmbedBuilder, GuildMember, ChatInputCommandInteraction, MessageReplyOptions, SendableChannels, ContextMenuCommandInteraction, 
-ButtonInteraction, InteractionReplyOptions, StringSelectMenuInteraction} from "discord.js"
+ButtonInteraction, InteractionReplyOptions, StringSelectMenuInteraction, ApplicationIntegrationType, InteractionContextType} from "discord.js"
 import querystring from "querystring"
 import muted from "../assets/json/muted.json"
 import {Command} from "../structures/Command"
@@ -444,7 +444,8 @@ export class Kisaragi extends Client {
 
     public isUncachedInteraction = (interaction: ChatInputCommandInteraction | ContextMenuCommandInteraction | 
         ButtonInteraction | StringSelectMenuInteraction) => {
-        return !interaction.guild && interaction.channel?.type !== ChannelType.DM
+        if (!interaction.guildId) return interaction.context === InteractionContextType.PrivateChannel
+        return interaction.authorizingIntegrationOwners?.[ApplicationIntegrationType.GuildInstall] !== interaction.guildId
     }
 
     public shardedGuildCount = async () => {

@@ -77,7 +77,7 @@ export default class ReverseVideo extends Command {
             /*
             const video = await youtube.videos.get(url)
             const seconds = audio.parseYTDuration(video.contentDetails.duration, true)
-            if (Number(seconds) > 600) return message.reply(`Sorry, this video is too long... Keep it under 10 minutes.`)
+            if (Number(seconds) > 600) return this.reply(`Sorry, this video is too long... Keep it under 10 minutes.`)
             const title = video.snippet.title
             src = path.join(__dirname, `../../videos/`)
             dest = path.join(__dirname, `../../videos/transform/${title}_reverse.mp4`)

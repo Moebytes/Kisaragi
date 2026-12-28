@@ -46,7 +46,7 @@ export default class Hexadecimal extends Command {
         const embeds = new Embeds(discord, message)
 
         let text = Functions.combineArgs(args, 1).trim()
-        if (!text) return message.reply(`What do you want to convert ${discord.getEmoji("kannaCurious")}`)
+        if (!text) return this.reply(`What do you want to convert ${discord.getEmoji("kannaCurious")}`)
         let result = ""
         let setDecode  = false
         if (text.match(/decode/)) {

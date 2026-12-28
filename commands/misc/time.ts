@@ -44,10 +44,10 @@ export default class Time extends Command {
         const message = this.message
         const embeds = new Embeds(discord, message)
         const city = Functions.combineArgs(args, 1)?.trim()
-        if (!city) return message.reply(`What city do you want to search for ${discord.getEmoji("kannaCurious")}`)
+        if (!city) return this.reply(`What city do you want to search for ${discord.getEmoji("kannaCurious")}`)
 
         const zone = Intl.supportedValuesOf("timeZone").find(z => z.toLowerCase().includes(city.toLowerCase().replace(/ +/g, "_")))
-        if (!zone) return message.reply("Could not find that city!")
+        if (!zone) return this.reply("Could not find that city!")
 
         const date = new Date()
         const cityName = zone.replace(/\//g, " ").replace("America", "").replace(/_/g, " ").trim()

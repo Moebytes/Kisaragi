@@ -46,7 +46,7 @@ export default class Bcrypt extends Command {
         const embeds = new Embeds(discord, message)
 
         const text = Functions.combineArgs(args, 1).trim()
-        if (!text) return message.reply(`What do you want to hash ${discord.getEmoji("kannaCurious")}`)
+        if (!text) return this.reply(`What do you want to hash ${discord.getEmoji("kannaCurious")}`)
 
         const hash = await bcrypt.hash(text, 10)
         await this.reply(`**Bcrypt Hash** ${discord.getEmoji("kaosWTF")}`)

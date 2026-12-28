@@ -47,7 +47,7 @@ export default class Ascii extends Command {
         const figlet = require("figlet")
 
         const text = Functions.combineArgs(args, 1)
-        if (!text) return message.reply("You did not provide any text.")
+        if (!text) return this.reply("You did not provide any text.")
         const asciiText = figlet.textSync(text)
         const asciiEmbed = embeds.createEmbed()
         asciiEmbed

@@ -109,7 +109,7 @@ export default class Usage extends Command {
                     const raw = await sql.fetchColumn("guilds", "usage", "guild id", guilds[i])
                     rawUsage.push(raw)
                 }
-                if (!rawUsage) return message.reply(`No usage data available ${discord.getEmoji("kannaFacepalm")}`)
+                if (!rawUsage) return this.reply(`No usage data available ${discord.getEmoji("kannaFacepalm")}`)
                 const usage = Functions.sortObject(Functions.doubleObjectArray(guilds, rawUsage, "total"))
                 titleText = `**Guild Usage Statistics** ${discord.getEmoji("raphi")}`
                 for (let i = 0; i < Object.keys(usage).length; i++) {
@@ -125,7 +125,7 @@ export default class Usage extends Command {
                     const raw = await sql.fetchColumn("users", "usage", "user id", users[i])
                     rawUsage.push(raw)
                 }
-                if (!rawUsage) return message.reply(`No usage data available ${discord.getEmoji("kannaFacepalm")}`)
+                if (!rawUsage) return this.reply(`No usage data available ${discord.getEmoji("kannaFacepalm")}`)
                 const usage = Functions.sortObject(Functions.doubleObjectArray(users, rawUsage, "total"))
                 titleText = `**User Usage Statistics** ${discord.getEmoji("raphi")}`
                 for (let i = 0; i < Object.keys(usage).length; i++) {
@@ -160,7 +160,7 @@ export default class Usage extends Command {
             if (args[1] === "guild" || args[1] === "server") guild = message.guild
             if (args[1].includes("#")) {
                 user = discord.users.cache.find((u) => u.tag.toLowerCase() === args[1].toLowerCase())
-                if (!user) return message.reply(`Invalid user ${discord.getEmoji("kannaFacepalm")}`)
+                if (!user) return this.reply(`Invalid user ${discord.getEmoji("kannaFacepalm")}`)
             } else if (args[1].match(/\d+/)) {
                 user = discord.users.cache.get(args[1])
                 guild = discord.guilds.cache.get(args[1])
@@ -176,11 +176,11 @@ export default class Usage extends Command {
                 usage = await sql.fetchColumn("guilds", "usage", "guild id", guild.id)
                 titleText = `**Guild Usage Statistics** ${discord.getEmoji("raphi")}`
             }
-            if (!usage) return message.reply(`There is no usage data available ${discord.getEmoji("kannaFacepalm")}`)
+            if (!usage) return this.reply(`There is no usage data available ${discord.getEmoji("kannaFacepalm")}`)
             usage = Functions.sortObject(JSON.parse(usage))
 
             if (args[2]) {
-                if (!usage[args[2]]) return message.reply(`No usage data for this command ${discord.getEmoji("kannaFacepalm")}`)
+                if (!usage[args[2]]) return this.reply(`No usage data for this command ${discord.getEmoji("kannaFacepalm")}`)
                 const usageEmbed = embeds.createEmbed()
                 .setAuthor({name: "usage", iconURL: "https://kisaragi.moe/assets/embed/usage.png"})
                 .setTitle(titleText)
@@ -214,7 +214,7 @@ export default class Usage extends Command {
         }
 
         const command = cmd.findCommand(args[1])
-        if (!command) return message.reply(`Invalid command ${discord.getEmoji("kannaFacepalm")}`)
+        if (!command) return this.reply(`Invalid command ${discord.getEmoji("kannaFacepalm")}`)
         let usage = await sql.fetchColumn("commands", "usage", "path", command.path)
         if (!usage) usage = 0
 

@@ -41,11 +41,10 @@ export default class Emojify extends Command {
 
     public run = async (args: string[]) => {
         const discord = this.discord
-        const message = this.message
         const letters = new Letters(discord)
 
         const text = Functions.combineArgs(args, 1)
-        if (!text) return message.reply("You did not provide any text.")
+        if (!text) return this.reply("You did not provide any text.")
         const emojiFied = letters.letters(text)
         return this.reply(`${emojiFied}`)
     }

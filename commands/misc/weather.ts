@@ -46,7 +46,7 @@ export default class Weather extends Command {
         const embeds = new Embeds(discord, message)
 
         const city = Functions.combineArgs(args, 1)?.trim()
-        if (!city) return message.reply(`What city do you want to search for ${discord.getEmoji("kannaCurious")}`)
+        if (!city) return this.reply(`What city do you want to search for ${discord.getEmoji("kannaCurious")}`)
 
         const w = await axios.get(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${process.env.WEATHER_API_KEY}`).then((r) => r.data)
 

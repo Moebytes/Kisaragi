@@ -63,7 +63,7 @@ export default class AnimeBooks extends Command {
         } else {
             const url = `https://api.senpy.club/v2/language/${query}`
             const json = await axios.get(url, {headers}).then((r) => r.data).catch(() => {
-                return message.reply(`Invalid programming language ${discord.getEmoji("kannaFacepalm")}`)
+                return this.reply(`Invalid programming language ${discord.getEmoji("kannaFacepalm")}`)
             })
             pictures.push(...json)
         }

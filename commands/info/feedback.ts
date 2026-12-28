@@ -48,7 +48,7 @@ export default class Feedback extends Command {
         const feedChannel = discord.channels.cache.get(config.feedback) as TextChannel
         const invite = await discord.getInvite(message.guild)
         const feedback = Functions.combineArgs(args, 1).trim()
-        if (!feedback) return message.reply(`What is the feedback that you want to send ${discord.getEmoji("kannaCurious")}`)
+        if (!feedback) return this.reply(`What is the feedback that you want to send ${discord.getEmoji("kannaCurious")}`)
         const feedEmbed = embeds.createEmbed()
         feedEmbed
         .setAuthor({name: "feedback", iconURL: "https://kisaragi.moe/assets/embed/feedback.png"})

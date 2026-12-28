@@ -86,7 +86,7 @@ export default class Screenshot extends Command {
           await captureWebsite.file(website, dest, options)
         } catch (err) {
           console.log(err)
-          return message.reply("Could not find this webpage!")
+          return this.reply("Could not find this webpage!")
         }
         const bytes = fs.readFileSync(dest)
         const attachment = new AttachmentBuilder(bytes, {name: "image.png"}) as any

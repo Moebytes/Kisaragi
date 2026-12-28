@@ -7,7 +7,7 @@
 import assert from "assert/strict"
 import fs from "fs"
 import path from "path"
-import {APIEmbed, ApplicationCommandType, ChatInputCommandInteraction, ClientUser, Collection, Guild,
+import {APIEmbed, ApplicationCommandType, ApplicationIntegrationType, ChatInputCommandInteraction, ClientUser, Collection, Guild,
     MessageContextMenuCommandInteraction, ModalSubmitInteraction, TextChannel, UserContextMenuCommandInteraction} from "discord.js"
 import {Kisaragi} from "../structures/Kisaragi"
 import {Command} from "../structures/Command"
@@ -89,7 +89,8 @@ export const makeDiscord = () => {
         throw new Error(`Unexpected Discord request ${method} ${route}`)
     }
 
-    const common = {application_id: bot.id, channel, guild_id: guildId, member: member(caller), entitlements: []}
+    const common = {application_id: bot.id, channel, guild_id: guildId, member: member(caller), entitlements: [],
+        authorizing_integration_owners: {[ApplicationIntegrationType.GuildInstall]: guildId}}
     const submit = (custom_id: string, value: string): ModalSubmitInteraction => Reflect.construct(ModalSubmitInteraction, [client, {
         ...common, type: 5, id: "1200000000000000012", token: "submit",
         data: {custom_id, components: [{type: 1, components: [{type: 4, custom_id: "factor-input", value}]}]}

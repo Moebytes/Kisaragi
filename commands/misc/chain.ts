@@ -57,7 +57,7 @@ export default class Chain extends Command {
         if (message instanceof Message) Functions.deferDelete(loading, 0)
 
         const cmdArgs = args.join(" ").split("& ")
-        if (cmdArgs.length > 5 && (message.author.id !== process.env.OWNER_ID)) return message.reply(`Chaining 5+ commands is restricted to the bot developer. ${discord.getEmoji("sagiriBleh")}`)
+        if (cmdArgs.length > 5 && (message.author.id !== process.env.OWNER_ID)) return this.reply(`Chaining 5+ commands is restricted to the bot developer. ${discord.getEmoji("sagiriBleh")}`)
         for (let i = 0; i < cmdArgs.length; i++) {
             const running = await this.reply(`**Running Chain ${i + 1}** ${discord.getEmoji("kisaragiCircle")}`)
             await commands.runCommand(message, cmdArgs[i].replace(/chain/g, "").split(" "))

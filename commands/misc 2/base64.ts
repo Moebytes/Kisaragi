@@ -46,7 +46,7 @@ export default class Base64 extends Command {
         const embeds = new Embeds(discord, message)
 
         const text = Functions.combineArgs(args, 1).trim()
-        if (!text) return message.reply(`What do you want to encode/decode ${discord.getEmoji("kannaCurious")}`)
+        if (!text) return this.reply(`What do you want to encode/decode ${discord.getEmoji("kannaCurious")}`)
         let result = ""
 
         if (text.match(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/gm)) {

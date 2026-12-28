@@ -133,7 +133,7 @@ export default class Reddit extends Command {
             this.user = args[1].match(/(?<=user\/)(.*?)(?=$|\/)/) ? args[1].match(/(?<=user\/)(.*?)(?=$|\/)/)?.[0] : null
             if (this.postID) {
                 const redditArray = await this.getSubmissions(reddit, [this.postID])
-                if (!redditArray[0]) return message.reply(`No search results found.`)
+                if (!redditArray[0]) return this.reply(`No search results found.`)
                 return this.reply(redditArray[0])
             }
         }

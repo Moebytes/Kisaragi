@@ -66,7 +66,7 @@ export default class Emoji extends Command {
         const embeds = new Embeds(discord, message)
 
         if (args[1] === "list") {
-            if (!message.guild) return message.reply(`This command can only be used in a guild.`)
+            if (!message.guild) return this.reply(`This command can only be used in a guild.`)
             const emojis = message.guild?.emojis.cache.map((e)=> {
                 if (e.animated) {
                     return `<${e.identifier}>`
@@ -115,7 +115,7 @@ export default class Emoji extends Command {
                 .setImage(this.getImage(emojiFound)))
             } else {
                 const emojiGet = discord.emojis.cache.get(emojiID)
-                if (!emojiGet) return message.reply("Looks like this id is invalid...")
+                if (!emojiGet) return this.reply("Looks like this id is invalid...")
                 return this.reply(emojiEmbed
                     .setDescription(`**${emojiGet!.name} Emoji**`)
                     .setImage(this.getImage(emojiGet)))

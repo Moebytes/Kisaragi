@@ -53,7 +53,7 @@ export default class Banner extends Command {
         }
 
         const banner = message.guild?.bannerURL({extension: "png", size: 1024})
-        if (!banner) return message.reply(`This guild has no banner ${discord.getEmoji("kannaFacepalm")}`)
+        if (!banner) return this.reply(`This guild has no banner ${discord.getEmoji("kannaFacepalm")}`)
 
         await this.reply(bannerEmbed
             .setDescription(`**${message.guild!.name}'s Banner**`)

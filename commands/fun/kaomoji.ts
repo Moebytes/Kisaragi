@@ -42,7 +42,6 @@ export default class Kaomoji extends Command {
     }
 
     public run = async (args: string[]) => {
-        const message = this.message
         const lib: any = []
         const keys = Object.keys(kaomoji.library)
         for (let i = 0, n = keys.length; i < n; i++) {
@@ -51,15 +50,13 @@ export default class Kaomoji extends Command {
         }
         if (!args[1]) {
             const random = Math.floor(Math.random() * lib.length)
-            message.reply(lib[random].icon)
-            return
+            return this.reply(lib[random].icon)
         }
         const query = Functions.combineArgs(args, 1)
         for (let i = 0; i < lib.length; i++) {
             for (let j = 0;  j < lib[i].keywords.length; j++) {
                 if (query.toLowerCase().trim() === lib[i].keywords[j].toLowerCase()) {
-                    message.reply(lib[i].icon)
-                    return
+                    return this.reply(lib[i].icon)
                 }
             }
         }
