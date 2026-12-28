@@ -54,7 +54,7 @@ export default class Pastebin extends Command {
         const embeds = new Embeds(discord, message)
         const images = new Images(discord, message)
         let privacy = 1
-        if (args[1].toLowerCase() === "public") {
+        if (args[1]?.toLowerCase() === "public") {
             privacy = 0
             args.shift()
         }

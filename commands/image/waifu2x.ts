@@ -117,7 +117,7 @@ export default class Waifu2x extends Command {
         }
 
         if (!lastAttachment) {
-            let messageID = args[1].match(/\d{10,}/)?.[0] || ""
+            const messageID = /\d{10,}/.exec(args[1])?.[0]
             if (messageID) {
                 const msg = message.channel?.messages.cache.get(messageID)
                 if (msg) lastAttachment = msg.attachments.first()?.url || msg.embeds[0]?.image?.url as string

@@ -15,9 +15,9 @@ const image = /^https?:\/\/.+/
 // Never print an SDK error body, headers, request URL, or credentials.
 class ResponseError extends Error {}
 
-const probe = async (check: () => Promise<void>) => {
+const probe = async <T>(check: () => Promise<T>) => {
     try {
-        await check()
+        return await check()
     } catch (error: any) {
         if (error instanceof ResponseError) throw error
         const status = error?.response?.status ?? error?.status
@@ -36,8 +36,8 @@ export const itWithKey = (key: string, title: string, run: () => Promise<void>) 
 }
 
 export const checkLive = async (name: string, args: string[], expected: RegExp, link?: string) => {
-    await probe(async () => {
-        const {text, embed} = await invoke(name, args)
+    return probe(async () => {
+        const {text, embed, last} = await invoke(name, args)
         const failure = text.match(/no (?:search )?results|\bundefined\b|Invalid Date|\bNaN\b|token expired|something went wrong/i)
         if (failure) {
             const line = text.split("\n").find(l => l.includes(failure[0]))
@@ -49,6 +49,7 @@ export const checkLive = async (name: string, args: string[], expected: RegExp, 
         if (!link && !["translate", "time"].includes(name) && !image.test(embed?.image?.url ?? "")) {
             throw new ResponseError("Missing result image")
         }
+        return last
     })
 }
 

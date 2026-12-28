@@ -36,7 +36,8 @@ export default class Mal extends Command {
             random: "none",
             cooldown: 10,
             defer: true,
-            subcommandEnabled: true
+            unlist: true,
+            subcommandEnabled: false
         })
         const query2Option = new SlashCommandOption()
             .setType("string")

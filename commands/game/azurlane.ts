@@ -11,7 +11,45 @@ import {Command} from "../../structures/Command"
 import {Embeds} from "../../structures/Embeds"
 import {Functions} from "../../structures/Functions"
 import {Kisaragi} from "../../structures/Kisaragi"
-import {Permission} from "./../../structures/Permission"
+import {shipName, shipPage} from "../../structures/ShipWiki"
+
+interface Ship {
+    id: string
+    _gid?: number
+    alias?: string
+    wikiUrl: string
+    names: {en: string}
+    nationality: string
+    thumbnail: string
+    skins: {name: string, image: string, chibi?: string}[]
+    misc?: {artist?: {name: string, urls?: {Pixiv?: string, Twitter?: string}}}
+}
+
+const shipAliases = new Map([
+    ["1010001", {alias: "HDN Neptune", wikiUrl: "https://azurlane.koumakan.jp/wiki/Neptune_(Neptunia)"}]
+])
+
+const catalogs = new Map<string, Promise<Ship[]>>()
+
+const loadShips = (repo: string) => {
+    const cached = catalogs.get(repo)
+    if (cached) return cached
+    const request = axios.get<Record<string, Ship>>(`https://raw.githubusercontent.com/${repo}/ships.json`, {timeout: 10000})
+    .then(({data}) => {
+        setTimeout(() => catalogs.delete(repo), 3600000).unref()
+        return Object.values(data)
+            .filter(ship => ship?.names?.en && ship.wikiUrl && ship.skins?.length)
+            .map(ship => ({...ship, ...shipAliases.get(String(ship._gid ?? ship.id))}))
+    }).catch(() => {
+        catalogs.delete(repo)
+        return []
+    })
+    catalogs.set(repo, request)
+    return request
+}
+
+const matches = (ship: Ship, query: string) => (ship.alias || ship.names.en).toLowerCase() === query ||
+    shipName(ship.wikiUrl).toLowerCase() === query
 
 export default class AzurLane extends Command {
     private readonly defaults = [
@@ -40,6 +78,7 @@ export default class AzurLane extends Command {
             aliases: ["al"],
             random: "none",
             cooldown: 10,
+            defer: true,
             subcommandEnabled: true
         })
         const shipOption = new SlashCommandOption()
@@ -53,103 +92,58 @@ export default class AzurLane extends Command {
             .addOption(shipOption)
     }
 
-    public findNationality = (str: string) => {
-        const sakura = str.match(/Ships of Sakura Empire/g)
-        if (sakura) return "Sakura Empire"
-        const eagle = str.match(/Ships of Eagle Union/g)
-        if (eagle) return "Eagle Union"
-        const royal = str.match(/Ships of Royal Navy/g)
-        if (royal) return "Royal Navy"
-        const iron = str.match(/Ships of Ironblood/g)
-        if (iron) return "Ironblood"
-        const eastern = str.match(/Ships of Eastern Radiance/g)
-        if (eastern) return "Eastern Radiance"
-        const north = str.match(/Ships of North Union/g)
-        if (north) return "North Union"
-        const iris = str.match(/Ships of Iris Libre/g)
-        if (iris) return "Iris Libre"
-        const vichya = str.match(/Ships of Vichya Dominion/g)
-        if (vichya) return "Vichya Dominion"
-        const sardegna = str.match(/Ships of Sardegna Empire/g)
-        if (sardegna) return "Sardegna Empire"
-        return "Other"
-    }
-
     public run = async (args: string[]) => {
         const discord = this.discord
-        const message = this.message
-        const embeds = new Embeds(discord, message)
-        const perms = new Permission(discord, message)
-        let query = Functions.combineArgs(args, 1).trim().replace(/ +/g, "_")
-        if (!query) {
-            query = this.defaults[Math.floor(Math.random()*this.defaults.length)].trim().replace(/ +/g, "_")
+        const embeds = new Embeds(discord, this.message)
+        const query = shipName(Functions.combineArgs(args, 1), this.defaults).toLowerCase()
+
+        const [classic, current] = await Promise.all([
+            loadShips("AzurAPI/azurapi-js-setup/master"),
+            loadShips("iujab/Lycoris-AzurAPI/main/data")
+        ])
+        if (!classic.length && !current.length) return this.reply("Azur Lane data is currently unavailable.")
+        const original = classic.find(ship => matches(ship, query))
+        const latest = current.find(ship => original ? ship.id === String(original._gid) : matches(ship, query))
+        const ship = original || latest
+        if (!ship?.skins.length) {
+            return this.invalidQuery(embeds.createEmbed()
+            .setAuthor({name: "azur lane", iconURL: "https://kisaragi.moe/assets/embed/azurlane.png"})
+            .setTitle(`**Azur Lane Search** ${discord.getEmoji("kisaragiBawls")}`))
         }
-        query = query.split("_").map((q) => Functions.toProperCase(q)).join("_")
 
-        if (query.match(/azurlane.koumakan.jp/)) {
-            query = query.replace("https://azurlane.koumakan.jp/wiki/", "")
-        }
-
-        const headers = {
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Encoding": "gzip, deflate, br, zstd",
-            "Accept-Language": "en-US,en;q=0.5",
-            "Connection": "keep-alive",
-            "Host": "azurlane.koumakan.jp",
-            "Referer": "https://azurlane.koumakan.jp/wiki/Azur_Lane_Wiki",
-            "Priority": "u=0, i",
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "same-origin",
-            "Sec-Fetch-User": "?1",
-            "TE": "trailers",
-            "If-Modified-Since": new Date().toUTCString(),
-            "Upgrade-Insecure-Requests": "1",
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:144.0) Gecko/20100101 Firefox/144.0"
-        }
-        const res = await axios.get(`https://azurlane.koumakan.jp/wiki/${query}`, {headers})
-        console.log(res)
-        const galleryRes = await axios.get(`https://azurlane.koumakan.jp/wiki/${query}/Gallery`, {headers})
-        const matches = res.data.match(/https:\/\/azurlane\.netojuu\.com\/images\/.*?\.png/g)
-        const galleryMatches = galleryRes.data.match(/https:\/\/azurlane\.netojuu\.com\/images\/.*?\.png/g)
-        const artist = res.data.match(/(?<=title="Artists">)(.*?)(?=<\/a>)/g)
-        const pixivID = res.data.match(/(?<=https:\/\/www.pixiv.net\/member.php\?id=)(.*?)(?=")/g)
-        const twitter = res.data.match(/(?<=https:\/\/twitter.com\/)(.*?)(?=")/g)
-
-        const nationality = this.findNationality(res.data)
-        let chibis = galleryMatches?.filter((m: any) => m.toLowerCase().includes("chibi"))
-        const pics = matches?.filter((m: any) => m.toLowerCase().includes(query.toLowerCase()) && !m.toLowerCase().includes("banner") && !m.toLowerCase().includes("chibi"))
-
-        const matches2 = res.data.match(/(?<=Trivia)((.|\n)*?)(?=<!--)/gm)?.[0] || "None available!"
-        const description = Functions.cleanHTML(String(matches2))
-        if (chibis.length < pics.length) {
-            chibis = Functions.fillArray(chibis, chibis[chibis.length-1], pics.length)
+        const name = ship.names.en
+        const artist = ship.misc?.artist
+        const page = await shipPage("azur-lane", shipName(ship.wikiUrl))
+        const bio = page?.$("#Bio").parent().nextUntil("h2, h3").filter("p").text().trim()
+        const description = page?.trivia || bio || "None available!"
+        const skins = [...ship.skins]
+        if (original && latest) {
+            for (const skin of latest.skins.slice(1)) {
+                if (skins.some(s => s.name === skin.name || s.image === skin.image)) continue
+                if (skin.name.endsWith("(Retrofit)") && skins.some(s => s.name === "Retrofit")) continue
+                skins.push(skin)
+            }
         }
 
         const azurArray: EmbedBuilder[] = []
-        for (let i = 0; i < pics.length; i++) {
+        for (const skin of skins) {
             const azurEmbed = embeds.createEmbed()
-            azurEmbed
             .setAuthor({name: "azur lane", iconURL: "https://kisaragi.moe/assets/embed/azurlane.png"})
             .setTitle(`**Azur Lane Search** ${discord.getEmoji("kisaragiBawls")}`)
-            .setURL(`https://azurlane.koumakan.jp/${query}`)
-            .setThumbnail(chibis[i])
-            .setImage(pics[i])
+            .setURL(ship.wikiUrl)
+            .setThumbnail(skin.chibi || ship.skins[0].chibi || ship.thumbnail)
+            .setImage(skin.image)
             .setDescription(
-                `${discord.getEmoji("star")}_Ship Girl:_ **${Functions.toProperCase(query.replace(/_/g, " "))}**\n` +
-                `${discord.getEmoji("star")}_Nationality:_ **${nationality}**\n` +
-                `${discord.getEmoji("star")}_Artist:_ **${artist ? artist[0] : "Not found"}**\n` +
-                `${discord.getEmoji("star")}_Pixiv:_ ${pixivID ? `https://www.pixiv.net/member.php?id=${pixivID[0]}` : "None"}\n` +
-                `${discord.getEmoji("star")}_Twitter_: ${twitter ? `https://www.twitter.com/${twitter[0]}` : "None"}\n` +
+                `${discord.getEmoji("star")}_Ship Girl:_ **${name}**\n` +
+                `${discord.getEmoji("star")}_Nationality:_ **${ship.nationality}**\n` +
+                `${discord.getEmoji("star")}_Artist:_ **${artist?.name || "Not found"}**\n` +
+                `${discord.getEmoji("star")}_Pixiv:_ ${artist?.urls?.Pixiv || "None"}\n` +
+                `${discord.getEmoji("star")}_Twitter_: ${artist?.urls?.Twitter || "None"}\n` +
                 `${discord.getEmoji("star")}_Trivia:_ ${Functions.checkChar(description, 1500, " ")}`
             )
             azurArray.push(azurEmbed)
         }
-
-        if (azurArray.length === 1) {
-            this.reply(azurArray[0])
-        } else {
-            embeds.createReactionEmbed(azurArray, true, true)
-        }
+        if (azurArray.length === 1) return this.reply(azurArray[0])
+        return embeds.createReactionEmbed(azurArray, true, true)
     }
 }

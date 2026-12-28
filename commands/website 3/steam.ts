@@ -60,6 +60,7 @@ export default class Steam extends Command {
         const steamArray: EmbedBuilder[] = []
         for (let i = 0; i < ids.length; i++) {
             const details = await axios.get(`https://store.steampowered.com/api/appdetails?appids=${ids[i]}`, {headers: this.headers}).then((r) => r.data[ids[i]].data)
+            if (!details) continue
             const price = details.price_overview ? details.price_overview.final_formatted : "$0"
             const desc = Functions.checkChar(Functions.decodeEntities(Functions.cleanHTML(details.about_the_game)), 1000, " ")
             const steamEmbed = embeds.createEmbed()
@@ -75,7 +76,7 @@ export default class Steam extends Command {
                 `${discord.getEmoji("star")}_Price:_ **${price}**\n` +
                 `${discord.getEmoji("star")}_Publishers:_ **${details.publishers?.join(", ") || "Unknown"}**\n` +
                 `${discord.getEmoji("star")}_Developers:_ **${details.developers?.join(", ") || "Unknown"}**\n` +
-                `${discord.getEmoji("star")}_Genres:_ **${details.genres.map((g: any) => g.description)?.join(", ") || "None"}**\n` +
+                `${discord.getEmoji("star")}_Genres:_ **${details.genres?.map((g: any) => g.description)?.join(", ") || "None"}**\n` +
                 `${discord.getEmoji("star")}_Achievements:_ **${details.achievements?.total ?? 0}**\n` +
                 `${discord.getEmoji("star")}_Movie:_ ${details.movies?.[0]?.webm?.max ? `[**Link**](${details.movies[0].webm.max})` : "**None**"}\n` +
                 `${discord.getEmoji("star")}_Website:_ **${details.website ? details.website : "None"}**\n` +

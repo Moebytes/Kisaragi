@@ -70,7 +70,8 @@ export default class Crunchyroll extends Command {
             random: "string",
             cooldown: 10,
             defer: true,
-            subcommandEnabled: true
+            unlist: true,
+            subcommandEnabled: false
         })
         const queryOption = new SlashCommandOption()
             .setType("string")

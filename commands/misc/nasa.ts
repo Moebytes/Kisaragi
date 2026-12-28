@@ -7,12 +7,13 @@
 import {Message} from "discord.js"
 import {SlashCommandSubcommand, SlashCommandOption} from "../../structures/SlashCommandOption"
 import {Command} from "../../structures/Command"
-import {CommandFunctions} from "./../../structures/CommandFunctions"
+import axios from "axios"
+import * as cheerio from "cheerio"
 import {Embeds} from "./../../structures/Embeds"
 import {Functions} from "./../../structures/Functions"
 import {Kisaragi} from "./../../structures/Kisaragi"
 
-import * as nasa from "nasa-sdk"
+const apod = "https://science.nasa.gov/wp-json/wp/v2/apod-basic"
 
 export default class Nasa extends Command {
     constructor(discord: Kisaragi, message: Message) {
@@ -32,6 +33,7 @@ export default class Nasa extends Command {
             aliases: ["space", "apod"],
             random: "none",
             cooldown: 10,
+            defer: true,
             subcommandEnabled: true
         })
         const dateOption = new SlashCommandOption()
@@ -49,40 +51,29 @@ export default class Nasa extends Command {
         const discord = this.discord
         const message = this.message
         const embeds = new Embeds(discord, message)
-        const cmd = new CommandFunctions(discord, message)
-        nasa.setNasaApiKey(process.env.NASA_API_KEY)
+        const date = args[1] || Functions.randomDate(new Date(2015, 0, 1), new Date()).toISOString().slice(0, 10)
+        if (date !== "today" && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return this.reply("The date must be in **YYYY-MM-DD** format!")
+
+        const path = date === "today" ? "?per_page=1" : "/" + date.slice(2).replace(/-/g, "")
+        const result = await axios.get(apod + path, {timeout: 15000, validateStatus: status => [200, 400, 404].includes(status)}).catch(() => null)
+        if (!result) return this.reply("NASA is temporarily unavailable.")
+        const data = date === "today" ? result.data?.[0] : result.data
+        if (!data?.date || (date !== "today" && data.date !== date)) return this.reply("Could not find a picture for that date.")
+
+        const explanation = cheerio.load(data.explanation || "").text().trim().replace(/^Explanation:\s*/i, "")
+        const checkedMessage = Functions.checkChar(explanation, 1900, ".")
         const nasaEmbed = embeds.createEmbed()
-        let data: any
-        if (args[1] === "today") {
-            data = await nasa.APOD.fetch()
-        } else if (args[1]) {
-            data = await nasa.APOD.fetch({date: args[1]}).catch(() => {
-                return message.reply("The date must be in **YYYY-MM-DD** format!")
-            })
-        } else {
-            const randomDate = Functions.randomDate(new Date(2015, 0, 1), new Date())
-            const year = randomDate.getFullYear()
-            const month = randomDate.getMonth() < 10 ? `0${randomDate.getMonth()}` : randomDate.getMonth()
-            const day = randomDate.getDate() < 10 ? `0${randomDate.getDate()}` : randomDate.getDate()
-            const date = `${year}-${month}-${day}`
-            data = await nasa.APOD.fetch({date}).catch(() => {
-                return cmd.runCommand(message, ["nasa"])
-            })
-        }
-        if (!data) return
-        const checkedMessage = Functions.checkChar(data.explanation, 1900, ".")
-        nasaEmbed
         .setAuthor({name: "nasa", iconURL: "https://kisaragi.moe/assets/embed/nasa.png"})
         .setTitle(`**Nasa Picture** ${discord.getEmoji("cute")}`)
-        .setURL(data.url)
+        .setURL(data.permalink || data.url)
         .setDescription(
         `${discord.getEmoji("star")}_Title:_ **${data.title}**\n` +
-        `${discord.getEmoji("star")}_Date:_ **${Functions.formatDate(data.date)}**\n` +
-        `${discord.getEmoji("star")}_Explanation:_ ${checkedMessage}\n`
+        `${discord.getEmoji("star")}_Date:_ **${Functions.formatDate(data.date + "T00:00:00")}**\n` +
+        `${discord.getEmoji("star")}_Explanation:_ ${checkedMessage || "No explanation available."}\n`
         )
-        .setImage(data.url)
+        .setImage(data.hdurl || null)
         .setThumbnail(message.author!.displayAvatarURL())
 
-        this.reply(nasaEmbed)
+        return this.reply(nasaEmbed)
     }
 }

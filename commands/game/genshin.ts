@@ -60,23 +60,26 @@ export default class Genshin extends Command {
             query = this.defaults[Math.floor(Math.random()*this.defaults.length)].trim()
         }
 
-        let thumb = "icon-big.png"
-        let image = "gacha-splash.png"
+        let thumb = "icon-big"
+        let image = "gacha-splash"
         let name = ""
 
         if (query.toLowerCase() === "lumine") {
-            image = "portraitf.png"
-            thumb = "icon-big-lumine.png"
+            image = "portraitf"
+            thumb = "icon-big-lumine"
             query = "traveler-anemo"
             name = "Lumine"
         } else if (query.toLowerCase() === "aether") {
-            image = "portraitm.png"
-            thumb =  "icon-big-aether.png"
+            image = "portraitm"
+            thumb =  "icon-big-aether"
             query = "traveler-anemo"
             name = "Aether"
         }
         
-        const json = await axios.get(`https://genshin.jmp.blue/characters/${query}`).then((r) => r.data)
+        const assets = "https://raw.githubusercontent.com/genshindev/api/master/assets"
+        const id = encodeURIComponent(query.toLowerCase())
+        const json = await axios.get(`${assets}/data/characters/${id}/en.json`, {validateStatus: status => status === 200 || status === 404})
+            .then(r => r.data)
 
         if (!name) name = json?.name
         if (!name) {
@@ -89,8 +92,8 @@ export default class Genshin extends Command {
         .setAuthor({name: "genshin impact", iconURL: "https://kisaragi.moe/assets/embed/genshin.png"})
         .setTitle(`**Genshin Impact Search** ${discord.getEmoji("kleePout")}`)
         .setURL(`https://genshin-impact.fandom.com/wiki/${name}`)
-        .setThumbnail(`https://genshin.jmp.blue/characters/${json.id}/${thumb}`)
-        .setImage(`https://genshin.jmp.blue/characters/${json.id}/${image}`)
+        .setThumbnail(`${assets}/images/characters/${id}/${thumb}`)
+        .setImage(`${assets}/images/characters/${id}/${image}`)
         .setDescription(
             `${discord.getEmoji("star")}_Character:_ **${name}**\n` +
             `${discord.getEmoji("star")}_Title:_ **${json.title ? json.title : "None"}**\n` +

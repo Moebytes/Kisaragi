@@ -85,7 +85,7 @@ export default class Xkcd extends Command {
         .setDescription(
         `${discord.getEmoji("star")}_Title:_ **${comic.title}**\n` +
         `${discord.getEmoji("star")}_ID:_ **${comic.num}**\n` +
-        `${discord.getEmoji("star")}_Date:_ **${monthNames[comic.month]} ${comic.day}, ${comic.year}**\n` +
+        `${discord.getEmoji("star")}_Date:_ **${monthNames[Number(comic.month) - 1]} ${comic.day}, ${comic.year}**\n` +
         `${discord.getEmoji("star")}_Transcript_: ${checkedText ? checkedText : "None"}\n`
         )
         .setThumbnail(message.author!.displayAvatarURL())
@@ -107,7 +107,7 @@ export default class Xkcd extends Command {
             if (args[1].match(/xkcd.com/)) {
                 id = args[1].match(/\d+/)![0]
             }
-            if (Number.isNaN(Number(id))) return message.reply(`Looks like the id is invalid...`)
+            if (Number.isNaN(Number(id))) return this.reply(`Looks like the id is invalid...`)
             const comic = await this.getComic(Number(id))
             const xkcdEmbed = this.getEmbed(comic)
             return this.reply(xkcdEmbed)

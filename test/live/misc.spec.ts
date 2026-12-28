@@ -10,8 +10,12 @@ import "mocha"
 describe("misc", () => {
     it.skip("define - SDK sends the API key over HTTP")
 
-    itWithKey("NASA_API_KEY", "nasa - 2020-01-01", async () => {
-        await checkLive("nasa", ["2020-01-01"], /Explanation:.*\w+/, "apod.nasa.gov/")
+    it("nasa - 2020-01-01", async () => {
+        await checkLive("nasa", ["2020-01-01"], /Betelgeuse Imagined[\s\S]*Explanation:_ Why is Betelgeuse/i, "science.nasa.gov/image-article/")
+    })
+
+    it("nasa - today", async () => {
+        await checkLive("nasa", ["today"], /Explanation:_ \S+/, "science.nasa.gov/image-article/")
     })
 
     it("pokemon - eevee", async () => {

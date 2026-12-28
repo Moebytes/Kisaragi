@@ -29,6 +29,7 @@ const checkComic = async (args: string[], ids: (number | undefined)[], expected:
     assert.deepEqual(requests, ids)
     assert.equal(embed?.url, `https://xkcd.com/${expected}/`)
     assert.equal(embed?.image?.url, image)
+    assert.match(embed?.description ?? "", /January 1, 2024/)
     assert.match(embed?.description ?? "", /\*\*Scene\*\*/)
 }
 

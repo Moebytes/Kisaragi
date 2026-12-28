@@ -8,8 +8,8 @@ import {checkLive} from "./provider"
 import "mocha"
 
 describe("website", () => {
-    it("anilist - user Josh", async () => {
-        await checkLive("anilist", ["user", "Josh"], /Josh/i, "anilist.co/user/")
+    it("anilist - user Cake", async () => {
+        await checkLive("anilist", ["user", "Cake"], /Cake/i, "anilist.co/user/")
     })
 
     it.skip("giphy - SDK sends the API key over HTTP")

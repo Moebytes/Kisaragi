@@ -32,7 +32,8 @@ export default class TenorCommand extends Command {
             random: "none",
             cooldown: 5,
             defer: true,
-            subcommandEnabled: true
+            unlist: true,
+            subcommandEnabled: false
         })
         const queryOption = new SlashCommandOption()
             .setType("string")

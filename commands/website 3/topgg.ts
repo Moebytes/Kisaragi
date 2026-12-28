@@ -32,7 +32,8 @@ export default class TOPGG extends Command {
             random: "none",
             cooldown: 15,
             defer: true,
-            subcommandEnabled: true
+            unlist: true,
+            subcommandEnabled: false
         })
         const queryOption = new SlashCommandOption()
             .setType("string")

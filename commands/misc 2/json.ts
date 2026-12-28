@@ -80,7 +80,7 @@ export default class JSONCommand extends Command {
                     if (m.embeds?.[0]?.description) return true
                     return false
                 })
-                if (!msg) return message.reply(`No message with embeds found ${discord.getEmoji("kannaFacepalm")}`)
+                if (!msg) return this.reply(`No message with embeds found ${discord.getEmoji("kannaFacepalm")}`)
                 json = await this.getEmbed(msg)
             } else {
                 const msg = await discord.fetchMessage(message, args[1])
@@ -98,7 +98,7 @@ export default class JSONCommand extends Command {
             json = await this.getEmbed(await discord.getLastMessage(message))
         }
 
-        if (!json || json === "null" || json === "undefined") return message.reply(`No JSON found, the ID is invalid ${discord.getEmoji("kannaFacepalm")}`)
+        if (!json || json === "null" || json === "undefined") return this.reply(`No JSON found, the ID is invalid ${discord.getEmoji("kannaFacepalm")}`)
         // .replace(/(?<!: )(")(?!,| |$)/g, "")
         let link: string
         try {

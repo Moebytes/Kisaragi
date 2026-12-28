@@ -56,7 +56,7 @@ export default class AnilistCommand extends Command {
         const anilist = new Anilist()
 
         if (args[1] === "user") {
-            const term = Functions.combineArgs(args, 2)
+            const term = Functions.combineArgs(args, 2).trim()
             const user = await anilist.user.profile(term).catch(() => null)
 
             if (!user) {
