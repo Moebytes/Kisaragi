@@ -25,7 +25,6 @@ export class Kisaragi extends Client {
     public static ignoreDelete = new Set<string>()
     public static username = "Kisaragi"
     public static pfp = "https://cdn.discordapp.com/avatars/593838271650332672/78ec2f4a3d4ab82a40791cb522cf36f5.png?size=2048"
-    public replyStatus = "rejected"
     public muted = false
     
     constructor(options: ClientOptions) {
@@ -419,14 +418,6 @@ export class Kisaragi extends Client {
     public createAPIMessage = async (interaction: any, content: any) => {
         const {body, files} = await MessagePayload.create(this.channels.resolve(interaction.channel_id) as MessageTarget, content).resolveBody().resolveFiles()
         return {...body, files}
-    }
-
-    public resetReplyStatus = () => {
-        this.replyStatus = "rejected"
-    }
-
-    public assertReplyStatus = () => {
-        return this.replyStatus === "fulfilled"
     }
 
     public checkSufficientPermissions = (message: Message) => {

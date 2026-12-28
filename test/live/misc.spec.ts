@@ -1,0 +1,32 @@
+/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
+ * Kisaragi - A kawaii discord bot ❤                         *
+ * Copyright © 2026 Moebytes <moebytes.com>                  *
+ * Licensed under CC BY-NC 4.0. See license.txt for details. *
+ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
+
+import {checkLive, itWithKey} from "./provider"
+import "mocha"
+
+describe("misc", () => {
+    it.skip("define - SDK sends the API key over HTTP")
+
+    itWithKey("NASA_API_KEY", "nasa - 2020-01-01", async () => {
+        await checkLive("nasa", ["2020-01-01"], /Explanation:.*\w+/, "apod.nasa.gov/")
+    })
+
+    it("pokemon - eevee", async () => {
+        await checkLive("pokemon", ["eevee"], /Eevee.*\n.*Normal/i)
+    })
+
+    itWithKey("THESAURUS_API_KEY", "thesaurus - happy", async () => {
+        await checkLive("thesaurus", ["happy"], /happy/i, "merriam-webster.com/thesaurus/")
+    })
+
+    it("time - Tokyo", async () => {
+        await checkLive("time", ["Tokyo"], /Tokyo[\s\S]*GMT [+-]09/i)
+    })
+
+    itWithKey("WEATHER_API_KEY", "weather - Tokyo", async () => {
+        await checkLive("weather", ["Tokyo"], /Tokyo, JP/i, "openweathermap.org/city/")
+    })
+})
