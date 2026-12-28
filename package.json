@@ -15,7 +15,6 @@
     "test:live:keys": "cross-env PROVIDER_KEYS=yes mocha tests/live/index.ts --timeout 22s",
     "register": "npm run build && cross-env REDIS=off node dist/register.js",
     "generate": "npm run build && node dist/generate.js",
-    "notice": "node notice.ts",
     "ssh": "dotenv -e .env -- sh -c 'ssh -i \"$SSH_KEY_PATH\" \"$SSH_USER\"@\"$SSH_HOST\"'",
     "clean": "del-cli dist"
   },
@@ -119,7 +118,6 @@
     "svg-captcha": "^1.4.0",
     "svg2img": "^1.0.0-beta.2",
     "syllable": "^5.0.1",
-    "tenorjs": "^1.0.10",
     "trello-for-wolves": "^2.0.8",
     "tumblr.js": "^5.0.0",
     "twitter": "^1.7.1",

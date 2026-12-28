@@ -19,7 +19,7 @@ const block = (operation: string) => () => {
 const loadProviderKeys = () => {
     const env = fs.existsSync(".env") ? parse(fs.readFileSync(".env")) : {}
     for (const key of ["WEATHER_API_KEY", "THESAURUS_API_KEY", "GOOGLE_API_KEY",
-        "IMDB_API_KEY", "CRUNCHYROLL_TOKEN", "TOP_GG_TOKEN", "YELP_API_KEY", "DISCORD_BOTS_TOKEN"]) {
+        "IMDB_API_KEY", "TOP_GG_TOKEN", "YELP_API_KEY", "DISCORD_BOTS_TOKEN"]) {
         if (env[key]) process.env[key] ??= env[key]
     }
 }

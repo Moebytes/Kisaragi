@@ -12,8 +12,16 @@ describe("website 2", () => {
         await checkLive("appstore", ["Discord"], /Discord/i, "apps.apple.com/")
     })
 
-    itWithKey("CRUNCHYROLL_TOKEN", "crunchyroll - One Piece", async () => {
+    it("crunchyroll - One Piece", async () => {
         await checkLive("crunchyroll", ["One Piece"], /One Piece/i, "crunchyroll.com/series/")
+    })
+
+    it("crunchyroll - One Piece series URL", async () => {
+        await checkLive("crunchyroll", ["https://www.crunchyroll.com/series/GRMG8ZQZR/one-piece"], /One Piece/i, "/series/GRMG8ZQZR")
+    })
+
+    it("crunchyroll - series URL without a title", async () => {
+        await checkLive("crunchyroll", ["https://www.crunchyroll.com/series/GYE5K3GQR"], /KONOSUBA/i, "/series/GYE5K3GQR")
     })
 
     it("github - user octocat", async () => {
@@ -40,8 +48,17 @@ describe("website 2", () => {
         await checkLive("npm", ["typescript"], /Version:.*\d+\.\d+/i, "npmjs.com/package/")
     })
 
-    itWithKey("GOOGLE_API_KEY", "tenor - wave", async () => {
+    it("tenor - wave", async () => {
         await checkLive("tenor", ["wave"], /Tenor Gif/, "tenor.com/")
+    })
+
+    it("tenor - featured GIFs", async () => {
+        await checkLive("tenor", [], /Creation Date:.*20\d\d/, "tenor.com/view/")
+    })
+
+    it("tenor - GIF URL", async () => {
+        await checkLive("tenor", ["https://tenor.com/view/forrest-gump-wave-hello-hi-sup-gif-16159238468026206620"],
+            /Forrest Gump/i, "16159238468026206620")
     })
 
     it("xkcd - 353", async () => {

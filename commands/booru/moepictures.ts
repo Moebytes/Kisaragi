@@ -25,11 +25,11 @@ type PostType =
 
 type PostRating =
     | "all"
-    | "all+h"
+    | "all+l"
     | "cute" 
     | "sexy" 
-    | "ecchi" 
-    | "hentai"
+    | "erotic" 
+    | "lewd"
 
 type PostStyle =
     | "all"
@@ -50,12 +50,6 @@ interface PostMirrors {
     twitter?: string
     deviantart?: string
     artstation?: string
-    danbooru?: string
-    gelbooru?: string
-    safebooru?: string
-    yandere?: string
-    konachan?: string
-    zerochan?: string
     youtube?: string
     bandcamp?: string
 }
@@ -151,7 +145,7 @@ export default class Moepictures extends Command {
         const perms = new Permission(discord, message)
 
         const moepicturesEmbed = embeds.createEmbed()
-        .setAuthor({name: "moepictures", iconURL: "https://moepictures.net/favicon.png"})
+        .setAuthor({name: "moepictures", iconURL: "https://moepictures.com/favicon.png"})
         .setTitle(`**Moepictures Search** ${discord.getEmoji("qiqiSip")}`)
 
         let tags = Functions.combineArgs(args, 1).split(",").filter(Boolean)
@@ -166,7 +160,7 @@ export default class Moepictures extends Command {
 
         let query = tagArray.join(" ")
 
-        let posts = await axios.get(`https://moepictures.moe/api/search/posts`, {params: {query}, 
+        let posts = await axios.get(`https://moepictures.com/api/search/posts`, {params: {query}, 
         headers: {"x-api-key": process.env.MOEPICTURES_API_KEY}}).then((r) => r.data) as Post[]
 
         const moepicturesArray: EmbedBuilder[] = []
@@ -177,9 +171,9 @@ export default class Moepictures extends Command {
                 if (!perms.checkNSFW(true)) continue
             }
             const moepicturesEmbed = embeds.createEmbed()
-            .setAuthor({name: "moepictures", iconURL: "https://moepictures.net/favicon.png"})
+            .setAuthor({name: "moepictures", iconURL: "https://moepictures.com/favicon.png"})
             .setTitle(`**Moepictures Search** ${discord.getEmoji("qiqiSip")}`)
-            .setURL(`https://moepictures.moe/post/${post.postID}/${post.slug}`)
+            .setURL(`https://moepictures.com/post/${post.postID}/${post.slug}`)
             .setDescription(
                 `${discord.getEmoji("star")}_Title:_ **${post.englishTitle || post.title}**\n` +
                 `${discord.getEmoji("star")}_Artist:_ **${post.artist}**\n` +
@@ -187,7 +181,7 @@ export default class Moepictures extends Command {
                 `${discord.getEmoji("star")}_Source:_ ${post.source}\n` +
                 `${discord.getEmoji("star")}_Commentary:_ ${Functions.checkChar(post.englishCommentary || post.commentary, 2048, " ")}\n`
             )
-            .setImage(`https://moepictures.moe/social-preview/${post.postID}.jpg?hash=${hash}`)
+            .setImage(`https://moepictures.com/social-preview/${post.postID}.jpg?hash=${hash}`)
             moepicturesArray.push(moepicturesEmbed)
         }
         if (!moepicturesArray[0]) {

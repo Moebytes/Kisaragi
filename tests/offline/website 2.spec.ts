@@ -6,7 +6,8 @@
 
 import assert from "assert/strict"
 import {stub} from "../stub"
-import {withSDK} from "../mock"
+import axios from "axios"
+import {invoke, withSDK} from "../mock"
 import {checkReply} from "./scenario"
 import {checkHttp, date, gif, image} from "./providers"
 import {checkRoutes} from "./routes"
@@ -40,6 +41,35 @@ describe("website 2", () => {
 
     it("crunchyroll - missing query", async () => {
         await checkReply("crunchyroll", /provide a search query/)
+    })
+
+    it("crunchyroll - only linked series and cover art", async () => {
+        const url = "https://www.crunchyroll.com/series/ABC/one-piece"
+        const show = {title: {english: "One Piece"}, seasonYear: 1999, nextAiringEpisode: {episode: 1001}, genres: ["Adventure"],
+            description: "<b>Pirates</b>", coverImage: {large: image}, externalLinks: [{site: "Crunchyroll", url}]}
+        const media = [{externalLinks: []}, {...show, externalLinks: [{site: "Crunchyroll", url: url.replace("ABC", "XYZ")}]}, show]
+        const post = stub(axios, "post", async () => ({data: {data: {Page: {media}}}}))
+        const {text, embed} = await invoke("crunchyroll", [url])
+        assert.deepEqual((post[0][1] as any).variables, {title: "one piece"})
+        assert.equal(embed?.url, url)
+        assert.equal(embed?.image?.url, image)
+        assert.match(text, /One Piece.*1999.*1000.*Adventure.*Pirates/is)
+    })
+
+    it("crunchyroll - series ID and subtitle", async () => {
+        const url = "https://www.crunchyroll.com/series/ABC"
+        const media = [{title: {english: "Example"}, genres: [], coverImage: {large: image},
+            externalLinks: [{site: "Crunchyroll", url: url + "/example--subtitle"}]}]
+        stub(axios, "get", async () => ({data: `<a href="${url}/example---subtitle"></a>`}))
+        const post = stub(axios, "post", async () => ({data: {data: {Page: {media}}}}))
+        const {embed} = await invoke("crunchyroll", [url])
+        assert.deepEqual((post[0][1] as any).variables, {title: "example"})
+        assert.equal(embed?.url, url + "/example--subtitle")
+    })
+
+    it("crunchyroll - no licensed results", async () => {
+        stub(axios, "post", async () => ({data: {data: {Page: {media: [{externalLinks: []}]}}}}))
+        await checkReply("crunchyroll", /No results were found/, ["missing"])
     })
 
     it("github - missing query", async () => {
@@ -93,10 +123,25 @@ describe("website 2", () => {
         await checkReply("patreon", /age-restricted channels/)
     })
 
-    it("tenor - GIF search", async () => {
-        const sdk = {client: class { Search = {Query: async () => [gif]} }}
-        const {text} = await withSDK("tenor", "tenorjs", sdk, ["test"])
-        assert.match(text, /Test GIF/)
+    for (const [label, query, path] of [
+        ["featured GIFs", "", ""], ["GIF search", "hello world", "search/hello-world-gifs"],
+        ["GIF URL", "https://tenor.com/view/a-gif-123", "view/123"]
+    ]) {
+        it(`tenor - ${label}`, async () => {
+            const group = {results: [{...gif, created: 1704196800}]}
+            const store = path === "" ? {gifs: {featured: group}} : path.startsWith("view") ?
+                {gifs: {byId: {"g:123": group}}} : {universal: {search: {hello: group}}}
+            const get = stub(axios, "get", async () => ({data: `<script id="store-cache">${JSON.stringify(store)}</script>`}))
+            const {text, embed} = await invoke("tenor", query ? [query] : [])
+            assert.equal(get[0][0], "https://tenor.com/" + path)
+            assert.equal(embed?.image?.url, image)
+            assert.match(text, /Test GIF.*2024/is)
+        })
+    }
+
+    it("tenor - no GIFs", async () => {
+        stub(axios, "get", async () => ({data: '<script id="store-cache">{"universal":{"search":{}}}</script>'}))
+        await checkReply("tenor", /No results were found/, ["missing"])
     })
 
     it("urban - age restriction", async () => {

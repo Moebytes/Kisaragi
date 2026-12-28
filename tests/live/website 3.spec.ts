@@ -12,6 +12,10 @@ describe("website 3", () => {
         await checkLive("bots", ["MEE6"], /MEE6/i, "discord.bots.gg/bots/")
     })
 
+    it("musescore - Bach scores", async () => {
+        await checkLive("musescore", ["bach"], /Bach.*Download/is, "/scores/")
+    })
+
     it("stackexchange - stackoverflow typescript", async () => {
         await checkLive("stackexchange", ["stackoverflow", "typescript"], /typescript/i, "stackoverflow.com/questions/")
     })
