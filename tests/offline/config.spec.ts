@@ -5,9 +5,14 @@
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
 import assert from "assert/strict"
+import axios from "axios"
+import canvas from "@napi-rs/canvas"
+import {AttachmentBuilder, Message} from "discord.js"
+import {EventEmitter} from "events"
+import {Images} from "../../structures/Images"
 import {stub} from "../stub"
 import {SQLQuery} from "../../structures/SQLQuery"
-import {invoke} from "../mock"
+import {caller, invoke, makeDiscord} from "../mock"
 import {checkPermission, checkReply, grantRole} from "./scenario"
 import {checkRoutes} from "./routes"
 import "mocha"
@@ -137,6 +142,77 @@ describe("config", () => {
 
     it("welcome - deny with all options", async () => {
         await checkPermission("welcome", /configure the server's administrator role/, ["test"])
+    })
+
+    const mockAvatar = () => {
+        const png = new canvas.Canvas(8, 8).toBuffer("image/png")
+        const load = canvas.loadImage
+        stub(canvas, "loadImage", source => load(typeof source === "string" ? png : source))
+        return png
+    }
+
+    for (const [name, file] of [["welcome", "WOYlL17.gif"], ["leave", "3KoLVtn.gif"]]) {
+        it(`${name} - retries a rate-limited Imgur background through Rimgo`, async () => {
+            const {client, guild, room} = makeDiscord()
+            const images = new Images(client, {channel: room} as Message)
+            const gif = Buffer.from("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==", "base64")
+            const get = stub(axios, "get", async url => {
+                if (url === `https://i.imgur.com/${file}`) throw {response: {status: 429}}
+                return {data: gif}
+            })
+            const raw = await images.createCanvas(guild.members.cache.get(caller.id)!, [`https://i.imgur.com/${file}`],
+                "username", "rainbow", false, false, "off")
+            assert(raw instanceof AttachmentBuilder)
+            assert.deepEqual(raw.attachment, gif)
+            assert.deepEqual(get.map(([url]) => url), [`https://i.imgur.com/${file}`, `https://ri.bcow.xyz/${file}`])
+        })
+
+        it(`${name} - renders a plain preview when the image host returns HTML`, async () => {
+            mockAvatar()
+            stub(SQLQuery, "run", async ({text, values}) => {
+                if (text.includes("admin role")) return [[values![0]]]
+                if (text.includes("bg images")) return [[["https://example.org/test.gif"]]]
+                if (text.includes("bg text")) return [["username"]]
+                return [["on"]]
+            })
+            stub(axios, "get", async url => url.startsWith("https://is.gd/") ?
+                {data: {shorturl: "https://is.gd/test"}} : {data: Buffer.from("<html>Unavailable</html>")})
+            const {embed, last} = await invoke(name, [], ({room}) => {
+                stub(room, "createMessageCollector", () => {
+                    const collector = new EventEmitter()
+                    setImmediate(() => collector.emit("end"))
+                    return collector
+                })
+            })
+            assert.equal(embed?.image?.url, "attachment://welcome.jpg")
+            const output = await canvas.loadImage(last.files[0])
+            assert.deepEqual([output.width, output.height], [700, 250])
+        })
+    }
+
+    it("welcome - uses the actual image format even for a .gif URL", async () => {
+        const {client, guild, room} = makeDiscord()
+        const images = new Images(client, {channel: room} as Message)
+        const png = mockAvatar()
+        const get = stub(axios, "get", async () => ({data: png}))
+        const card = await images.createCanvas(guild.members.cache.get(caller.id)!, "https://example.org/test.gif", "username", "rainbow")
+        assert(card instanceof AttachmentBuilder && Buffer.isBuffer(card.attachment))
+        const output = await canvas.loadImage(card.attachment)
+        assert.deepEqual([output.width, output.height], [700, 250])
+        assert.equal(get.length, 1)
+    })
+
+    it("leave - never forwards signed URLs or other hosts to the proxy", async () => {
+        mockAvatar()
+        const {client, guild, room} = makeDiscord()
+        const images = new Images(client, {channel: room} as Message)
+        const get = stub(axios, "get", async () => { throw {response: {status: 429}} })
+        const urls = ["https://i.imgur.com/test.gif?token=private", "https://example.org/test.gif"]
+        for (const url of urls) {
+            const card = await images.createCanvas(guild.members.cache.get(caller.id)!, url, "username", "rainbow")
+            assert(card instanceof AttachmentBuilder)
+        }
+        assert.deepEqual(get.map(([url]) => url), urls)
     })
 
     checkRoutes("config")

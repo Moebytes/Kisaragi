@@ -9,7 +9,7 @@ import axios from "axios"
 import {invoke, Payload, withSDK} from "../mock"
 import {stub} from "../stub"
 import {checkReply} from "./scenario"
-import {checkHttp, date, image} from "./providers"
+import {date, image} from "./providers"
 import {checkRoutes} from "./routes"
 import "mocha"
 
@@ -88,8 +88,34 @@ describe("game", () => {
         await checkReply("bluearchive", /No results were found/, ["xyzzyxyzzy"])
     })
 
-    it("genshin - character search", async () => {
-        await checkHttp("genshin", "klee", /characters\/klee/, {name: "Klee", id: "klee", nation: "Mondstadt", release: date}, /Mondstadt/)
+    it("genshin - attach character artwork with detected extensions", async () => {
+        const icon = Buffer.from("RIFF0000WEBPVP8 ")
+        const splash = Buffer.from("89504e470d0a1a0a", "hex")
+        stub(axios, "get", async url => {
+            if (url.endsWith("/klee/en.json")) return {data: {name: "Klee", nation: "Mondstadt", release: date}}
+            if (url.endsWith("/klee/icon-big")) return {data: icon}
+            if (url.endsWith("/klee/gacha-splash")) return {data: splash}
+            throw new Error("Unexpected asset")
+        })
+        const {embed, last, text} = await invoke("genshin", ["klee"])
+        assert.match(text, /Mondstadt/)
+        assert.equal(embed?.thumbnail?.url, "attachment://icon-big.webp")
+        assert.equal(embed?.image?.url, "attachment://gacha-splash.png")
+        assert.deepEqual(last.files, [icon, splash])
+    })
+
+    it("genshin - use portrait when splash is missing and omit invalid icon", async () => {
+        const portrait = Buffer.from("89504e470d0a1a0a", "hex")
+        stub(axios, "get", async url => {
+            if (url.endsWith("/yaoyao/en.json")) return {data: {name: "Yaoyao", release: date}}
+            if (url.endsWith("/yaoyao/icon-big")) return {data: Buffer.from("invalid")}
+            if (url.endsWith("/yaoyao/portrait")) return {data: portrait}
+            throw new Error("Missing asset")
+        })
+        const {embed, last} = await invoke("genshin", ["yaoyao"])
+        assert.equal(embed?.thumbnail, undefined)
+        assert.equal(embed?.image?.url, "attachment://portrait.png")
+        assert.deepEqual(last.files, [portrait])
     })
 
     it("kancolle - wiki URL, trivia and unique gallery images", async () => {

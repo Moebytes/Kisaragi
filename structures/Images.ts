@@ -152,17 +152,37 @@ export class Images {
         "#8AE4FF", "#8AE4FF"
     ]
 
+    private loadBackground = async (url: string, raw: boolean) => {
+        const options = {responseType: "arraybuffer" as const, headers: this.headers, timeout: 10000}
+        try {
+            const {data} = await axios.get<Buffer>(url, options).catch(error => {
+                const file = url.match(/^https?:\/\/i\.imgur\.com\/([a-z0-9]+\.(?:gif|png|jpe?g|webp))$/i)
+                if (error.response?.status !== 429 || !file) throw error
+                return axios.get<Buffer>(`https://ri.bcow.xyz/${file[1]}`, options)
+            })
+            const type = fileType(data).find((type) => type.mime?.startsWith("image/"))
+            if (!type) throw new Error("Expected an image response")
+            if (raw) return new AttachmentBuilder(data, {name: `background.${type.extension}`})
+            if (type.mime === "image/gif") {
+                const frames = await gifFrames({url: data, frames: "all", cumulative: true})
+                if (!frames.length) throw new Error("Empty GIF")
+                return Functions.constrain(frames, 50)
+            }
+            return await Canvas.loadImage(data)
+        } catch {
+            return raw ? new AttachmentBuilder(url) : undefined
+        }
+    }
+
     /** Creates a welcome/leave canvas */
-    public createCanvas = async (member: GuildMember, image: string, text: string, color: string, uri?: boolean | false, iterator?: number | false, bgElements?: "on" | "off") => {
+    public createCanvas = async (member: GuildMember, image: string | string[], text: string, color: string, uri?: boolean | false, iterator?: number | false, bgElements?: "on" | "off") => {
         if (!this.message.channel.isSendable()) return
         const colorStops = this.colorStops
         const newText = text.replace(/username/g, Functions.toProperCase(member.user.username)).replace(/user/g, `@${member.user.username}`)
         .replace(/guild/g, Functions.toProperCase(member.guild.name)).replace(/name/g, Functions.toProperCase(member.displayName)).replace(/count/g, String(member.guild.memberCount))
         if (Array.isArray(image)) image = image[Math.floor(Math.random() * image.length)]
-        if (bgElements === "off") {
-            const attachment = new AttachmentBuilder(image)
-            return attachment
-        }
+        const background = uri ? await Canvas.loadImage(image) : await this.loadBackground(image, bgElements === "off")
+        if (background instanceof AttachmentBuilder) return background
 
         function wrapText(context: Canvas.SKRSContext2D, txt: string, x: number, y: number, maxWidth: number, lineHeight: number) {
             const cars = txt.split("\n")
@@ -200,16 +220,14 @@ export class Images {
         const canvas = Canvas.createCanvas(700, 250)
         const ctx = canvas.getContext("2d")
 
-        let background: Canvas.Image
-        if (image.includes("gif")) {
+        if (Array.isArray(background)) {
             const random  = Math.floor(Math.random() * 1000000)
             const dir = path.join(__dirname, `../assets/misc/images/dump/${random}/`)
             if (!fs.existsSync(dir)) fs.mkdirSync(dir, {recursive: true})
 
             const files: string[] = []
             const attachmentArray: string[] = []
-            let frames = await gifFrames({url: image, frames: "all", cumulative: true})
-            frames = Functions.constrain(frames, 50)
+            const frames = background
 
             for (let i = 0; i < frames.length; i++) {
                 const readStream = frames[i].getImage() as unknown as NodeJS.ReadableStream
@@ -235,8 +253,12 @@ export class Images {
             return attachment
 
         } else {
-            background = await Canvas.loadImage(image)
-            ctx.drawImage(background, 0, 0, canvas.width, canvas.height)
+            if (background) {
+                ctx.drawImage(background, 0, 0, canvas.width, canvas.height)
+            } else {
+                ctx.fillStyle = "#36393F"
+                ctx.fillRect(0, 0, canvas.width, canvas.height)
+            }
             ctx.font = applyText(canvas, newText)
             ctx.strokeStyle= "black"
             ctx.lineWidth = 4

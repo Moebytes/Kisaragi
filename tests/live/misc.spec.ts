@@ -4,6 +4,8 @@
  * Licensed under CC BY-NC 4.0. See license.txt for details. *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
+import assert from "assert/strict"
+import axios from "axios"
 import {checkLive, itWithKey} from "./provider"
 import "mocha"
 
@@ -11,7 +13,11 @@ describe("misc", () => {
     it.skip("define - SDK sends the API key over HTTP")
 
     it("nasa - 2020-01-01", async () => {
-        await checkLive("nasa", ["2020-01-01"], /Betelgeuse Imagined[\s\S]*Explanation:_ Why is Betelgeuse/i, "science.nasa.gov/image-article/")
+        const reply = await checkLive("nasa", ["2020-01-01"], /Betelgeuse Imagined[\s\S]*Explanation:_ Why is Betelgeuse/i, "science.nasa.gov/image-article/")
+        const url = reply.embeds?.[0].image?.url
+        assert(url)
+        const {data} = await axios.get(url, {responseType: "arraybuffer"})
+        assert.equal(data.readUInt16BE(0), 0xffd8)
     })
 
     it("nasa - today", async () => {

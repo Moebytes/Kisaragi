@@ -5,7 +5,8 @@
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
 import axios from "axios"
-import {Message} from "discord.js"
+import fileType from "magic-bytes.js"
+import {AttachmentBuilder, Message} from "discord.js"
 import {SlashCommandSubcommand, SlashCommandOption} from "../../structures/SlashCommandOption"
 import {Command} from "../../structures/Command"
 import {Embeds} from "../../structures/Embeds"
@@ -87,13 +88,31 @@ export default class Genshin extends Command {
             .setAuthor({name: "genshin impact", iconURL: "https://kisaragi.moe/assets/embed/genshin.png"})
             .setTitle(`**Genshin Impact Search** ${discord.getEmoji("kleePout")}`))
         }
+        const artwork = async (asset: string) => {
+            const data = await axios.get<Buffer>(`${assets}/images/characters/${id}/${asset}`, {
+                responseType: "arraybuffer", timeout: 5000}).then(r => r.data).catch(() => null)
+            if (!data) return
+            const type = fileType(data).find((type) => type.mime?.startsWith("image/"))
+            if (type?.extension) return new AttachmentBuilder(data, {name: `${asset}.${type.extension}`})
+        }
+        const [icon, illustration] = await Promise.all([
+            artwork(thumb),
+            artwork(image).then(result => result ?? artwork("portrait"))
+        ])
+        const attachments: AttachmentBuilder[] = []
         const genshinEmbed = embeds.createEmbed()
+        if (icon) {
+            attachments.push(icon)
+            genshinEmbed.setThumbnail(`attachment://${icon.name}`)
+        }
+        if (illustration) {
+            attachments.push(illustration)
+            genshinEmbed.setImage(`attachment://${illustration.name}`)
+        }
         genshinEmbed
         .setAuthor({name: "genshin impact", iconURL: "https://kisaragi.moe/assets/embed/genshin.png"})
         .setTitle(`**Genshin Impact Search** ${discord.getEmoji("kleePout")}`)
         .setURL(`https://genshin-impact.fandom.com/wiki/${name}`)
-        .setThumbnail(`${assets}/images/characters/${id}/${thumb}`)
-        .setImage(`${assets}/images/characters/${id}/${image}`)
         .setDescription(
             `${discord.getEmoji("star")}_Character:_ **${name}**\n` +
             `${discord.getEmoji("star")}_Title:_ **${json.title ? json.title : "None"}**\n` +
@@ -107,6 +126,6 @@ export default class Genshin extends Command {
             `${discord.getEmoji("star")}_Release Date:_ **${Functions.formatDate(json.release)}**\n` +
             `${discord.getEmoji("star")}_Description:_ ${json.description}\n`
         )
-        return this.reply(genshinEmbed)
+        return this.reply(genshinEmbed, attachments)
     }
 }

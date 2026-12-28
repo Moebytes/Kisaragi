@@ -62,6 +62,12 @@ export default class Nasa extends Command {
 
         const explanation = cheerio.load(data.explanation || "").text().trim().replace(/^Explanation:\s*/i, "")
         const checkedMessage = Functions.checkChar(explanation, 1900, ".")
+        const inline = cheerio.load(data.basic_html || "")("img").first().attr("src")
+        const direct = /\.(jpe?g|png|webp|gif)(?:[?#]|$)/i.test(data.url) ? data.url : undefined
+        const source = [data.thumbnail_url, inline, data.hdurl, direct].find(url => /^https?:\/\//i.test(url))
+        const image = source && /\.(jpe?g|png)(?:[?#]|$)/i.test(source)
+            ? source.replace("https://assets.science.nasa.gov/content/dam/science/", "https://assets.science.nasa.gov/dynamicimage/assets/science/")
+            : source
         const nasaEmbed = embeds.createEmbed()
         .setAuthor({name: "nasa", iconURL: "https://kisaragi.moe/assets/embed/nasa.png"})
         .setTitle(`**Nasa Picture** ${discord.getEmoji("cute")}`)
@@ -71,7 +77,7 @@ export default class Nasa extends Command {
         `${discord.getEmoji("star")}_Date:_ **${Functions.formatDate(data.date + "T00:00:00")}**\n` +
         `${discord.getEmoji("star")}_Explanation:_ ${checkedMessage || "No explanation available."}\n`
         )
-        .setImage(data.hdurl || null)
+        .setImage(image || null)
         .setThumbnail(message.author!.displayAvatarURL())
 
         return this.reply(nasaEmbed)

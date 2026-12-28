@@ -39,7 +39,10 @@ describe("game", () => {
     })
 
     it("genshin - klee", async () => {
-        await checkLive("genshin", ["klee"], /Klee[\s\S]*Mondstadt/i, "genshin-impact.fandom.com/")
+        const reply = await checkLive("genshin", ["klee"], /Klee[\s\S]*Mondstadt/i, "genshin-impact.fandom.com/")
+        assert.equal(reply.files.length, 2)
+        assert.match(reply.embeds?.[0].thumbnail?.url ?? "", /^attachment:\/\/icon-big\./)
+        assert.match(reply.embeds?.[0].image?.url ?? "", /^attachment:\/\/gacha-splash\./)
     })
 
     it("kancolle - Kisaragi", async () => {

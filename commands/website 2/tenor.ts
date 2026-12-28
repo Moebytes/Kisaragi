@@ -60,7 +60,11 @@ export default class TenorCommand extends Command {
         const result = group?.results?.slice(0, 10) || []
         const tenorArray: EmbedBuilder[] = []
         for (const gif of result) {
-            if (!gif.media_formats?.gif?.url || !gif.itemurl) continue
+            const formats = gif.media_formats
+            const smaller = formats?.mediumgif?.url || formats?.tinygif?.url
+            const url = formats?.gif?.size > 10 * 1024 * 1024 && smaller ? smaller : formats?.gif?.url || smaller
+            if (!url || !gif.itemurl) continue
+            const image = url.replace(/^https:\/\/media\d*\.tenor\.com\/m\//i, "https://media.tenor.com/")
             const tenorEmbed = embeds.createEmbed()
             tenorEmbed
             .setAuthor({name: "tenor", iconURL: "https://kisaragi.moe/assets/embed/tenor.png", url: "https://tenor.com/"})
@@ -70,7 +74,7 @@ export default class TenorCommand extends Command {
                 `${discord.getEmoji("star")}_Title:_ **${gif.title || gif.h1_title || gif.content_description || "Untitled"}**\n` +
                 `${discord.getEmoji("star")}_Creation Date:_ **${Functions.formatDate(new Date(gif.created * 1000))}**`
             )
-            .setImage(gif.media_formats.gif.url)
+            .setImage(image)
             tenorArray.push(tenorEmbed)
         }
 

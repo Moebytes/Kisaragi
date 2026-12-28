@@ -51,6 +51,19 @@ describe("misc", () => {
         assert.match(text, /Nebula[\s\S]*Explanation:_ Stars & dust/)
     })
 
+    it("nasa - use a resized preview for full-resolution NASA images", async () => {
+        const hdurl = "https://assets.science.nasa.gov/content/dam/science/cds/apod/nebula.jpg"
+        stub(axios, "get", async () => ({data: {...picture, hdurl, basic_html: `<img src="${hdurl}">`}}))
+        const {embed} = await invoke("nasa", [date])
+        assert.equal(embed?.image?.url, "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/nebula.jpg")
+    })
+
+    it("nasa - use the inline picture when HD is missing", async () => {
+        stub(axios, "get", async () => ({data: {...picture, hdurl: "", basic_html: `<img src="${image}">`}}))
+        const {embed} = await invoke("nasa", [date])
+        assert.equal(embed?.image?.url, image)
+    })
+
     it("nasa - specific date", async () => {
         const get = stub(axios, "get", async () => ({data: picture}))
         const {text} = await invoke("nasa", ["2024-01-01"])

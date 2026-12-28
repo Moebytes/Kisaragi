@@ -128,16 +128,25 @@ describe("website 2", () => {
         ["GIF URL", "https://tenor.com/view/a-gif-123", "view/123"]
     ]) {
         it(`tenor - ${label}`, async () => {
-            const group = {results: [{...gif, created: 1704196800}]}
+            const media_formats = {gif: {url: "https://media1.tenor.com/m/abc/test.gif"}}
+            const group = {results: [{...gif, media_formats, created: 1704196800}]}
             const store = path === "" ? {gifs: {featured: group}} : path.startsWith("view") ?
                 {gifs: {byId: {"g:123": group}}} : {universal: {search: {hello: group}}}
             const get = stub(axios, "get", async () => ({data: `<script id="store-cache">${JSON.stringify(store)}</script>`}))
             const {text, embed} = await invoke("tenor", query ? [query] : [])
             assert.equal(get[0][0], "https://tenor.com/" + path)
-            assert.equal(embed?.image?.url, image)
+            assert.equal(embed?.image?.url, "https://media.tenor.com/abc/test.gif")
             assert.match(text, /Test GIF.*2024/is)
         })
     }
+
+    it("tenor - use a smaller GIF for oversized originals", async () => {
+        const media_formats = {gif: {url: image, size: 12000000}, tinygif: {url: "https://media.tenor.com/abc/small.gif"}}
+        const store = {gifs: {featured: {results: [{...gif, created: 1704196800, media_formats}]}}}
+        stub(axios, "get", async () => ({data: `<script id="store-cache">${JSON.stringify(store)}</script>`}))
+        const {embed} = await invoke("tenor", [])
+        assert.equal(embed?.image?.url, media_formats.tinygif.url)
+    })
 
     it("tenor - no GIFs", async () => {
         stub(axios, "get", async () => ({data: '<script id="store-cache">{"universal":{"search":{}}}</script>'}))

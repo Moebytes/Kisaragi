@@ -4,6 +4,8 @@
  * Licensed under CC BY-NC 4.0. See license.txt for details. *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
+import assert from "assert/strict"
+import axios from "axios"
 import {checkLive, itWithKey} from "./provider"
 import "mocha"
 
@@ -57,8 +59,13 @@ describe("website 2", () => {
     })
 
     it("tenor - GIF URL", async () => {
-        await checkLive("tenor", ["https://tenor.com/view/forrest-gump-wave-hello-hi-sup-gif-16159238468026206620"],
+        const reply = await checkLive("tenor", ["https://tenor.com/view/forrest-gump-wave-hello-hi-sup-gif-16159238468026206620"],
             /Forrest Gump/i, "16159238468026206620")
+        const url = reply.embeds?.[0].image?.url
+        assert(url)
+        assert.equal((await axios.head(url)).headers["content-type"], "image/gif")
+        const {data} = await axios.get(url, {responseType: "arraybuffer"})
+        assert.equal(data.toString("ascii", 0, 3), "GIF")
     })
 
     it("xkcd - 353", async () => {
