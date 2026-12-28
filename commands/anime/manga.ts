@@ -82,7 +82,6 @@ export default class Manga extends Command {
             `${discord.getEmoji("star")}_User Count:_ **${data.attributes.userCount}**\n` +
             `${discord.getEmoji("star")}_Favorites:_ **${data.attributes.favoritesCount}**\n` +
             `${discord.getEmoji("star")}_Published:_ **${Functions.formatDate(data.attributes.startDate)} to ${Functions.formatDate(data.attributes.endDate)}**\n` +
-            `${discord.getEmoji("star")}_Trailer:_ https://www.youtube.com/watch?v=${data.attributes.youtubeVideoId}\n` +
             `${discord.getEmoji("star")}_Age Rating:_ **${data.attributes.ageRatingGuide}**\n` +
             `${discord.getEmoji("star")}_Serialization:_ **${data.attributes.serialization}**\n` +
             `${discord.getEmoji("star")}_Synopsis:_ ${Functions.checkChar(data.attributes.synopsis, 2000, ".")}\n`

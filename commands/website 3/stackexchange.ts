@@ -65,7 +65,7 @@ export default class StackExchange extends Command {
             query = Functions.combineArgs(args, 2)
             site = args[1]
         }
-        if (!site || !query) return message.reply(`What do you want to search for ${discord.getEmoji("kannaCurious")}`)
+        if (!site || !query) return this.reply(`What do you want to search for ${discord.getEmoji("kannaCurious")}`)
         const filter = {
             key: process.env.STACK_EXCHANGE_API_KEY,
             pagesize: 30,

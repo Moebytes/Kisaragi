@@ -2646,6 +2646,15 @@
         "cooldown": 15
     },
     {
+        "command": "reverseimage",
+        "category": "website",
+        "description": "Reverse image searches an image, avatar, or guild icon.",
+        "help": "_Note:_ If no image is found, it defaults to your avatar.\nreverseimage - Reverse searches the last sent image.\nreverseimage url - Reverse searches the image from the url.\nreverseimage @user/id - Reverse searches the user's avatar.\nreverseimage guild - Reverse searches the guild's icon.\nreverseimage me - Reverse searches your avatar.",
+        "aliases": "revimg, reverseimg",
+        "examples": "=>reverseimage\n=>reverseimage https://i.imgur.com/Dt2KANz.jpg\n=>reverseimage guild",
+        "cooldown": 10
+    },
+    {
         "command": "saucenao",
         "category": "website",
         "description": "Finds the source of an anime picture, avatar, or guild icon.",
@@ -2862,6 +2871,15 @@
         "cooldown": 10
     },
     {
+        "command": "musescore",
+        "category": "website 3",
+        "description": "Searches for midi files and sheet music on musescore.",
+        "help": "musescore query - Search for scores",
+        "aliases": "none",
+        "examples": "=>musescore anime",
+        "cooldown": 10
+    },
+    {
         "command": "stackexchange",
         "category": "website 3",
         "description": "Searches for questions on a stack exchange site, use alias `stackoverflow` for stack overflow.",
@@ -2878,15 +2896,6 @@
         "aliases": "none",
         "examples": "=>steam anime",
         "cooldown": 10
-    },
-    {
-        "command": "topgg",
-        "category": "website 3",
-        "description": "Searches for bots on top.gg (discord bot list).",
-        "help": "_Note: You can refine the search by specifying a certain property:value. Example: username:kisaragi, prefix:=>, owners:ID_\ntopgg - Search for new bots.\ntopgg query - Searches for bots with the query.",
-        "aliases": "dbl, discordbotlist",
-        "examples": "=>topgg anime\n=>topgg shortdesc:anime",
-        "cooldown": 15
     },
     {
         "command": "tumblr",

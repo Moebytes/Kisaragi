@@ -60,10 +60,16 @@ export default class Yelp extends Command {
         const json = await axios.get(`https://api.yelp.com/v3/businesses/search?term=${term}&location=${location}&sort_by=review_count`, {headers}).then((r) => r.data)
 
         const yelpArray: EmbedBuilder[] = []
+        let showReviews = true
         for (let i = 0; i < json.businesses.length; i++) {
             const business = json.businesses[i]
-            const reviewJSON = await axios.get(`https://api.yelp.com/v3/businesses/${business.id}/reviews`, {headers}).then((r) => r.data.reviews)
-            let reviews = `${discord.getEmoji("star")}_Reviews:_\n`
+            const reviewJSON = showReviews ? await axios.get(`https://api.yelp.com/v3/businesses/${business.id}/reviews`, {headers})
+            .then((r) => r.data.reviews).catch((error) => {
+                if (error.response?.status !== 429) throw error
+                showReviews = false
+                return []
+            }) : []
+            let reviews = reviewJSON.length ? `${discord.getEmoji("star")}_Reviews:_\n` : ""
             for (let j = 0; j < reviewJSON.length; j++) {
                 const review = reviewJSON[j]
                 reviews += `**${review.user.name}** - ${review.text}\n`
@@ -78,7 +84,7 @@ export default class Yelp extends Command {
                 `${discord.getEmoji("star")}_Address:_ \`${business.location.display_address.join(" ")}\`\n` +
                 `${discord.getEmoji("star")}_Coordinates:_ \`${business.coordinates.latitude.toFixed(2)}, ${business.coordinates.longitude.toFixed(2)}\`\n` +
                 `${discord.getEmoji("star")}_Phone Number:_ \`${business.display_phone}\`\n` +
-                `${discord.getEmoji("star")}_Price:_ **${business.price}**\n` +
+                `${discord.getEmoji("star")}_Price:_ **${business.price ?? "N/A"}**\n` +
                 `${discord.getEmoji("star")}_Ratings:_ **${business.rating}**\n` +
                 `${discord.getEmoji("star")}_Review Count:_ **${business.review_count}**\n` +
                 `${discord.getEmoji("star")}_Transactions:_ ${business.transactions?.[0] ? business.transactions.join(", ") : "N/A"}\n` +

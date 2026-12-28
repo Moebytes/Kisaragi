@@ -89,7 +89,7 @@ export default class Crop extends Command {
         } else if (args[4] && Number.isNaN(Number(args[4]))) {
             url = args[4]
         } else {
-            let messageID = args[1].match(/\d{10,}/)?.[0] || ""
+            const messageID = /\d{10,}/.exec(args[1])?.[0]
             if (messageID) {
                 const msg = message.channel?.messages.cache.get(messageID)
                 if (msg) url = msg.attachments.first()?.url || msg.embeds[0]?.image?.url

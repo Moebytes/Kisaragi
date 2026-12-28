@@ -12,6 +12,7 @@ import {Functions} from "../../structures/Functions"
 import {Kisaragi} from "../../structures/Kisaragi"
 import {Permission} from "../../structures/Permission"
 import playstore from "google-play-scraper"
+import axios from "axios"
 
 export default class GooglePlay extends Command {
     constructor(discord: Kisaragi, message: Message) {
@@ -55,7 +56,9 @@ export default class GooglePlay extends Command {
             .setTitle(`**Google Play Search** ${discord.getEmoji("poiHug")}`))
         }
 
-        const res = await playstore.search({term, num: 50, fullDetail: true})
+        const {data} = await axios.get<string>("https://play.google.com/store/search", {params: {q: term, c: "apps", hl: "en", gl: "us"}})
+        const ids = new Set(data.match(/(?<=\/store\/apps\/details\?id=)[\w.]+/g))
+        const res = await Promise.all([...ids].slice(0, 10).map(appId => playstore.app({appId})))
         const playArray: EmbedBuilder[] = []
         for (let i = 0; i < res.length; i++) {
             const app = res[i]

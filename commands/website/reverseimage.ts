@@ -10,15 +10,9 @@ import axios from "axios"
 import * as cheerio from "cheerio"
 import {Command} from "../../structures/Command"
 import {Embeds} from "../../structures/Embeds"
-import {Permission} from "../../structures/Permission"
-import {Functions} from "./../../structures/Functions"
 import {Kisaragi} from "./../../structures/Kisaragi"
 
 export default class ReverseImage extends Command {
-    private readonly headers = {
-        "referer": "https://www.google.com/",
-        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:135.0) Gecko/20100101 Firefox/135.0"
-    }
     constructor(discord: Kisaragi, message: Message) {
         super(discord, message, {
             description: "Reverse image searches an image, avatar, or guild icon.",
@@ -42,8 +36,7 @@ export default class ReverseImage extends Command {
             cooldown: 10,
             voteLocked: true,
             defer: true,
-            unlist: true,
-            subcommandEnabled: false
+            subcommandEnabled: true
         })
         const urlOption = new SlashCommandOption()
             .setType("string")
@@ -57,84 +50,73 @@ export default class ReverseImage extends Command {
     }
 
     public revSearch = async (image: string) => {
-        const data: any[] = []
-        const response = await axios.get(`https://lens.google.com/uploadbyurl?url=${encodeURI(image)}`, {headers: this.headers}).then((r) => r.data)
-        const $ = cheerio.load(response)
-        $("#search > div > div").each((index, element) => {
-            const url = $(element).find("a").attr("href")
-            const desc = $(element).text()
+        const data: {url: string, desc: string}[] = []
+        const response = await axios.get("https://yandex.com/images/search", {
+            params: {rpt: "imageview", url: image}, timeout: 10000
+        })
+        const $ = cheerio.load(response.data)
+        $(".CbirSites-ItemTitle a").each((_, element) => {
+            const url = $(element).attr("href")
+            if (!url?.match(/^https?:\/\//) || url.length > 2048) return
+            const desc = $(element).text().trim() || $(element).attr("aria-label") || "None"
             data.push({url, desc})
         })
-        console.log(data)
-        const newArray: any[] = []
-        for (let i = 3; i < data.length; i++) {
-            const obj = {} as any
-            obj.url = data[i]?.url ?? "None"
-            obj.title = data[i]?.title ?? "None"
-            obj.image = data[i]?.image ?? ""
-            obj.desc = data[i]?.desc ?? "None"
-            newArray.push(obj)
-        }
-        return newArray
+        return data
     }
 
     public run = async (args: string[]) => {
         const discord = this.discord
         const message = this.message
         const embeds = new Embeds(discord, message)
-        const perms = new Permission(discord, message)
+        const input = args[1]
+        const id = input?.match(/^(?:<@!?)?(\d{17,20})>?$/)?.[1]
         let image: string | undefined | null
-        if (!args[1]) {
+        if (!input) {
             image = await discord.fetchLastAttachment(message)
-        } else if (args[1] === "guild") {
+        } else if (input === "guild") {
             image = message.guild?.iconURL({extension: "png"})
-        } else if (args[1] === "me") {
-            image = message.author.displayAvatarURL({extension: "png"})
-        } else if (args[1].match(/\d{17,}/)) {
-            const user = message.guild?.members.cache.find((m) => m.id === args[1].match(/\d{17,}/)![0])
-            if (user) {
-                image = user?.user.displayAvatarURL({extension: "png"})
-            } else {
-                image = args[1]
-            }
-        } else {
-            image = args[1]
+        } else if (id) {
+            const user = await discord.users.fetch(id).catch(() => null)
+            image = user?.displayAvatarURL({extension: "png"})
+        } else if (input !== "me") {
+            image = input
+        }
+        if (!image) image = message.author.displayAvatarURL({extension: "png"})
+
+        const lens = `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(image)}`
+        if (!/^https?:\/\/[^\s]+$/i.test(image) || !URL.canParse(image) || lens.length > 2048) {
+            return this.invalidQuery(embeds.createEmbed()
+            .setAuthor({name: "reverse image search", iconURL: "https://kisaragi.moe/assets/embed/reverseimage.png", url: "https://yandex.com/images/"})
+            .setTitle(`**Reverse Image Search** ${discord.getEmoji("gabSip")}`))
         }
 
-        if (!image) image = message.author.displayAvatarURL({extension: "png"})
-        let result = [] as any[]
-        try {
-            result = await Functions.promiseTimeout(10000, this.revSearch(image))
-        } catch {
+        const result = await this.revSearch(image).catch(() => [])
+        if (!result.length) {
             const revEmbed = embeds.createEmbed()
-            .setAuthor({name: "reverse image search", iconURL: "https://kisaragi.moe/assets/embed/reverseimage.png", url: "https://images.google.com/"})
-            .setTitle(`**Google Reverse Image Search** ${discord.getEmoji("gabSip")}`)
-            .setURL(`https://www.google.com/searchbyimage?image_url=${image}`)
-            .setThumbnail(image!)
-            .setDescription(
-                `${discord.getEmoji("star")}Sorry, but no results were found. [**Here**](https://images.google.com/searchbyimage?safe=off&sbisrc=tg&image_url=${image}) is a direct link to the search.`
-            )
+            .setAuthor({name: "reverse image search", iconURL: "https://kisaragi.moe/assets/embed/reverseimage.png", url: "https://yandex.com/images/"})
+            .setTitle(`**Reverse Image Search** ${discord.getEmoji("gabSip")}`)
+            .setURL(lens)
+            .setThumbnail(image)
+            .setDescription(`No results were found. [**Search on Google**](${lens})`)
             return this.reply(revEmbed)
         }
 
         const revArray: EmbedBuilder[] = []
-        for (let i = 0; i < result.length; i++) {
+        for (const {url, desc} of result) {
             const revEmbed = embeds.createEmbed()
             revEmbed
-            .setAuthor({name: "reverse image search", iconURL: "https://kisaragi.moe/assets/embed/reverseimage.png", url: "https://images.google.com/"})
-            .setTitle(`**Google Reverse Image Search** ${discord.getEmoji("gabSip")}`)
-            .setURL(`https://images.google.com/searchbyimage?safe=off&sbisrc=tg&image_url=${image}`)
-            .setThumbnail(image!)
-            //.setImage(result[i].image)
+            .setAuthor({name: "reverse image search", iconURL: "https://kisaragi.moe/assets/embed/reverseimage.png", url: "https://yandex.com/images/"})
+            .setTitle(`**Reverse Image Search** ${discord.getEmoji("gabSip")}`)
+            .setURL(lens)
+            .setThumbnail(image)
             .setDescription(
-                //`${discord.getEmoji("star")}_Title:_ **${result[i].title}**\n` +
-                `${discord.getEmoji("star")}_Link:_ ${result[i].url}\n` +
-                `${discord.getEmoji("star")}_Description:_ ${result[i].desc}\n`
+                `${discord.getEmoji("star")}_Link:_ ${url}\n` +
+                `${discord.getEmoji("star")}_Description:_ ${desc.slice(0, 1000)}\n` +
+                (lens.length + url.length < 2900 ? `[**Google**](${lens})` : "")
             )
             revArray.push(revEmbed)
         }
 
-        if (!revArray[0]) return
         if (revArray.length === 1) {
             return this.reply(revArray[0])
         } else {

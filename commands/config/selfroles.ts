@@ -70,14 +70,13 @@ export default class Selfroles extends Command {
         if (!await perms.checkAdmin(true) || args[1] === "list") {
             const selfroles = await sql.fetchColumn("special roles", "self roles")
             const step = 7.0
-            const increment = Math.ceil((selfroles ? selfroles.length : 1) / step)
+            const increment = Math.ceil((selfroles?.length || 1) / step)
             const selfArray: EmbedBuilder[] = []
             for (let i = 0; i < increment; i++) {
                 let settings = ""
                 for (let j = 0; j < step; j++) {
-                    if (selfroles) {
+                    if (selfroles?.length) {
                         const value = (i*step)+j
-                        if (!selfroles) settings = "None"
                         if (!selfroles[value]) break
                         settings += `${value + 1} **=>** ` +  `<@&${selfroles[value]}>\n`
                     } else {
@@ -94,12 +93,8 @@ export default class Selfroles extends Command {
                 selfArray.push(selfEmbed)
             }
 
-            if (selfArray.length > 1) {
-                embeds.createReactionEmbed(selfArray)
-            } else {
-                message.channel.send({embeds: [selfArray[0]]})
-            }
-            return
+            if (selfArray.length > 1) return embeds.createReactionEmbed(selfArray)
+            return this.reply(selfArray[0])
         }
 
         const input = Functions.combineArgs(args, 1)

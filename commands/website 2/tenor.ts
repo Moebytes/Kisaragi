@@ -11,7 +11,8 @@ import {Embeds} from "./../../structures/Embeds"
 import {Functions} from "./../../structures/Functions"
 import {Kisaragi} from "./../../structures/Kisaragi"
 
-const Tenor = require("tenorjs")
+import axios from "axios"
+import * as cheerio from "cheerio"
 
 export default class TenorCommand extends Command {
     constructor(discord: Kisaragi, message: Message) {
@@ -49,41 +50,35 @@ export default class TenorCommand extends Command {
         const discord = this.discord
         const message = this.message
         const embeds = new Embeds(discord, message)
-        const tenor = new Tenor.client({
-            Key: process.env.GOOGLE_API_KEY,
-            Filter: "off",
-            Locale: "en_US",
-            MediaFilter: "minimal",
-            DateFormat: "MM/DD/YYYY"
-        })
-
-        const query = Functions.combineArgs(args, 1)
-        let result: any
-        if (query) {
-            if (query.match(/tenor.com/)) {
-                const id = query.match(/(?<=-)(?:.(?!-))+$/)?.[0]
-                result = await tenor.Search.Find([id])
-            } else {
-                result = await tenor.Search.Query(query, "10")
-            }
-        } else {
-            result = await tenor.Trending.GIFs("10")
-        }
+        const query = Functions.combineArgs(args, 1).trim()
+        const id = query.match(/^https?:\/\/(?:www\.)?tenor\.com\/(?:[a-z-]+\/)?view\/(?:[^/?#]*-)?(\d+)/i)?.[1]
+        const path = id ? `view/${id}` : query ? `search/${encodeURIComponent(query.replace(/\s+/g, "-"))}-gifs` : ""
+        const {data} = await axios.get(`https://tenor.com/${path}`, {timeout: 10000})
+        const $ = cheerio.load(data)
+        const store = JSON.parse($("#store-cache").text())
+        const group = id ? store.gifs.byId[`g:${id}`] : query ? Object.values(store.universal.search)[0] : store.gifs.featured
+        const result = group?.results?.slice(0, 10) || []
         const tenorArray: EmbedBuilder[] = []
-        for (let i = 0; i < result.length; i++) {
+        for (const gif of result) {
+            if (!gif.media_formats?.gif?.url || !gif.itemurl) continue
             const tenorEmbed = embeds.createEmbed()
             tenorEmbed
             .setAuthor({name: "tenor", iconURL: "https://kisaragi.moe/assets/embed/tenor.png", url: "https://tenor.com/"})
             .setTitle(`**Tenor Gif** ${discord.getEmoji("raphi")}`)
-            .setURL(result[i].itemurl)
+            .setURL(gif.itemurl)
             .setDescription(
-                `${discord.getEmoji("star")}_Title:_ **${result[i].title}**\n` +
-                `${discord.getEmoji("star")}_Creation Date:_ **${Functions.formatDate(result[i].created)}**`
+                `${discord.getEmoji("star")}_Title:_ **${gif.title || gif.h1_title || gif.content_description || "Untitled"}**\n` +
+                `${discord.getEmoji("star")}_Creation Date:_ **${Functions.formatDate(new Date(gif.created * 1000))}**`
             )
-            .setImage(result[i].media_formats.gif.url)
+            .setImage(gif.media_formats.gif.url)
             tenorArray.push(tenorEmbed)
         }
 
+        if (!tenorArray.length) {
+            return this.invalidQuery(embeds.createEmbed()
+            .setAuthor({name: "tenor", iconURL: "https://kisaragi.moe/assets/embed/tenor.png", url: "https://tenor.com/"})
+            .setTitle(`**Tenor Gif** ${discord.getEmoji("raphi")}`))
+        }
         if (tenorArray.length === 1) {
             return this.reply(tenorArray[0])
         } else {

@@ -70,7 +70,7 @@ export default class GifSpeed extends Command {
         } else {
             url = await discord.fetchLastAttachment(message, false, regex)
         }
-        if (!url) return message.reply(`Could not find a gif ${discord.getEmoji("kannaCurious")}`)
+        if (!url) return this.reply(`Could not find a gif ${discord.getEmoji("kannaCurious")}`)
         const frames = await gifFrames({url, frames: "all", cumulative: true})
         if (String(args[1]).includes(".")) {
             constrain = Math.round(frames.length / constrain)

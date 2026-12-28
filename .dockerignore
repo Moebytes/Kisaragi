@@ -11,7 +11,7 @@ node_modules
 dist
 
 #Tests
-test
+tests
 
 #VS Code settings
 .vscode

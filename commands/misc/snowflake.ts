@@ -55,7 +55,7 @@ export default class Snowflake extends Command {
             .setAuthor({name: "snowflake", iconURL: "https://kisaragi.moe/assets/embed/snowflake.png"})
             .setTitle(`**Snowflake** ${discord.getEmoji("gabTired")}`)
             .setDescription(
-                `${discord.getEmoji("star")}_Date:_ **${new Date(snowflake.timestamp.toString())}**\n` +
+                `${discord.getEmoji("star")}_Date:_ **${new Date(Number(snowflake.timestamp))}**\n` +
                 `${discord.getEmoji("star")}_Worker ID:_ **${snowflake.workerId}**\n` +
                 `${discord.getEmoji("star")}_Process ID:_ **${snowflake.processId}**\n` +
                 `${discord.getEmoji("star")}_Increment:_ **${snowflake.increment}**\n`

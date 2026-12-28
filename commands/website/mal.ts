@@ -7,16 +7,13 @@
 import type {Message, EmbedBuilder} from "discord.js"
 import {SlashCommandSubcommand, SlashCommandOption} from "../../structures/SlashCommandOption"
 import {Command} from "../../structures/Command"
-import {Permission} from "../../structures/Permission"
 import {Embeds} from "./../../structures/Embeds"
 import {Functions} from "./../../structures/Functions"
 import {Kisaragi} from "./../../structures/Kisaragi"
 import axios from "axios"
+import * as cheerio from "cheerio"
 
 export default class Mal extends Command {
-    private anime = null as any
-    private character = null as any
-    private user = null as any
     constructor(discord: Kisaragi, message: Message) {
         super(discord, message, {
             description: "Searches for anime, characters, and users on myanimelist.",
@@ -55,116 +52,164 @@ export default class Mal extends Command {
             .addOption(query2Option)
     }
 
+    private page = async (path: string) => {
+        const {data} = await axios.get("https://myanimelist.net" + path, {timeout: 8000})
+        return cheerio.load(data)
+    }
+
+    private search = async (type: "anime" | "character", query: string, id?: string) => {
+        let ids: string[]
+        if (id) {
+            ids = /^\d+$/.test(id) ? [id] : []
+        } else if (!query) {
+            const $ = await this.page("/topanime.php")
+            ids = $(".ranking-list").slice(0, 10).map((_, row) => $(row).find("a").first().attr("href")?.split("/")[4]).get()
+        } else {
+            const {data} = await axios.get("https://myanimelist.net/search/prefix.json", {params: {type, keyword: query}, timeout: 8000})
+            const items = data.categories.find((category: {type: string}) => category.type === type)?.items || []
+            ids = items.slice(0, 10).map((item: {id: number}) => String(item.id))
+        }
+
+        const detail = async (id: string) => {
+            const path = `/${type}/${id}`
+            const $ = await this.page(path)
+            const name = ($(".title-name").first().text() || $("h1").first().text()).trim().replace(/\s+/g, " ")
+            if (!name) throw new Error("Missing MyAnimeList details")
+            const url = $('link[rel="canonical"]').attr("href") || "https://myanimelist.net" + path
+            const image = $('meta[property="og:image"]').attr("content") || null
+            return {$, name, url, image}
+        }
+
+        const pages: {$: cheerio.CheerioAPI, name: string, url: string, image: string | null}[] = []
+        let failure: unknown
+        for (let i = 0; i < ids.length; i += 3) {
+            const results = await Promise.allSettled(ids.slice(i, i + 3).map(detail))
+            for (const result of results) {
+                if (result.status === "fulfilled") pages.push(result.value)
+                else if (result.reason.response?.status !== 404) failure = result.reason
+            }
+        }
+        if (!pages.length && failure) throw failure
+        return pages
+    }
+
     public run = async (args: string[]) => {
         const discord = this.discord
         const message = this.message
         const embeds = new Embeds(discord, message)
-        const perms = new Permission(discord, message)
 
-        if (args[1]?.match(/myanimelist.net/)) {
-            this.character = args[1].match(/myanimelist.net\/character/) && args[1].match(/(?<=\/)(?:.(?!\/))+$/) ? args[1].match(/(?<=\/)(?:.(?!\/))+$/)?.[0].replace(/_/g, " ") : null
-            this.user = args[1].match(/myanimelist.net\/profile/) ? args[1].replace("https://myanimelist.net/profile/", "") : null
-            this.anime = args[1].match(/myanimelist.net\/anime/) && args[1].match(/(?<=\/)(?:.(?!\/))+$/) ? args[1].match(/(?<=\/)(?:.(?!\/))+$/)?.[0].replace(/_/g, " ") : null
-        }
-
-        if (this.character || args[1] === "character") {
-            const query = this.character || Functions.combineArgs(args, 2)
+        const link = args[1]?.match(/^https?:\/\/(?:www\.)?myanimelist\.net\/(character|anime|profile)\/([^/?#]+)/i)
+        if (link?.[1] === "character" || args[1] === "character") {
+            const query = link?.[2] || Functions.combineArgs(args, 2).trim()
             if (!query) {
                 return this.noQuery(embeds.createEmbed()
                 .setAuthor({name: "my anime list", iconURL: "https://kisaragi.moe/assets/embed/mal.png", url: "https://myanimelist.net/"})
-                .setTitle(`**My Anime List Character** ${discord.getEmoji("raphi")}`)
-                )
+                .setTitle(`**My Anime List Character** ${discord.getEmoji("raphi")}`))
             }
-            const result = await axios.get(`https://api.jikan.moe/v4/characters?q=${query.trim()}`).then((r) => r.data.data)
+            const result = await this.search("character", query, link?.[2])
+            if (!result.length) {
+                return this.invalidQuery(embeds.createEmbed()
+                .setAuthor({name: "my anime list", iconURL: "https://kisaragi.moe/assets/embed/mal.png", url: "https://myanimelist.net/"})
+                .setTitle(`**My Anime List Character** ${discord.getEmoji("raphi")}`))
+            }
             const malArray: EmbedBuilder[] = []
-            for (let i = 0; i < Math.min(10, result.length); i++) {
-                const char = result[i]
-                const detailed = await axios.get(`https://api.jikan.moe/v4/characters/${char.mal_id}/full`).then((r) => r.data.data)
-                const info = detailed.anime.length ? detailed.anime.map((n: any) => n.anime.title) : detailed.manga.map((n: any) => n.manga.title)
+            for (const char of result) {
+                const $ = char.$
+                const heading = $("h2.normal_header").first()
+                const kanji = heading.text().match(/\((.+)\)$/)?.[1]
+                const about = heading.parent().html()?.split("</h2>")[1]?.split("<div")[0] || ""
+                const series = $("#content a").filter((_, a) => /myanimelist\.net\/(anime|manga)\/\d+/.test($(a).attr("href") || ""))
+                    .map((_, a) => $(a).text().trim()).get().filter(Boolean)
+                const favorites = $("#content").text().match(/Member Favorites:\s*([\d,]+)/)?.[1]
                 const malEmbed = embeds.createEmbed()
                 malEmbed
                 .setAuthor({name: "my anime list", iconURL: "https://kisaragi.moe/assets/embed/mal.png", url: "https://myanimelist.net/"})
                 .setTitle(`**My Anime List Character** ${discord.getEmoji("raphi")}`)
                 .setURL(char.url)
-                .setImage(char.images.jpg.image_url)
+                .setImage(char.image)
                 .setThumbnail("https://kisaragi.moe/assets/embed/mal.png")
                 .setDescription(
                     `${discord.getEmoji("star")}_Character:_ **${char.name}**\n` +
-                    `${discord.getEmoji("star")}_Kanji:_ **${char.name_kanji ? char.name_kanji : "None"}**\n` +
-                    `${discord.getEmoji("star")}_Nicknames:_ **${char.nicknames?.length ? char.nicknames.join(", ") : "None"}**\n` +
-                    `${discord.getEmoji("star")}_Series:_ ${info.join(", ")}\n` +
-                    `${discord.getEmoji("star")}_Favorites:_ **${char.favorites}**\n` +
-                    `${discord.getEmoji("star")}_Description:_ ${detailed.about}\n`
+                    `${discord.getEmoji("star")}_Kanji:_ **${kanji || "None"}**\n` +
+                    `${discord.getEmoji("star")}_Nicknames:_ **${char.name.match(/"([^"]+)"/)?.[1] || "None"}**\n` +
+                    `${discord.getEmoji("star")}_Series:_ ${[...new Set(series)].join(", ").slice(0, 1000)}\n` +
+                    `${discord.getEmoji("star")}_Favorites:_ **${favorites || "0"}**\n` +
+                    `${discord.getEmoji("star")}_Description:_ ${Functions.cleanHTML(about).slice(0, 1800)}\n`
                 )
                 malArray.push(malEmbed)
             }
             return embeds.createReactionEmbed(malArray, true, true)
         }
 
-        if (this.user || args[1] === "user") {
-            const user = this.user || args[2]
+        if (link?.[1] === "profile" || args[1] === "user") {
+            const user = link?.[2] || Functions.combineArgs(args, 2).trim()
             const malEmbed = embeds.createEmbed()
             .setAuthor({name: "my anime list", iconURL: "https://kisaragi.moe/assets/embed/mal.png", url: "https://myanimelist.net/"})
             .setTitle(`**My Anime List User** ${discord.getEmoji("raphi")}`)
             if (!user) return this.noQuery(malEmbed)
-            const result = await axios.get(`https://api.jikan.moe/v4/users/${user}/full`).then((r) => r.data.data)
-            const favorites = await axios.get(`https://api.jikan.moe/v4/users/${user}/favorites`).then((r) => r.data.data)
-            const about = await axios.get(`https://api.jikan.moe/v4/users/${user}/about`).then((r) => r.data.data[0]?.about)
-            const anime = favorites.anime.map((a: any) => a.title)
-            const characters = favorites.characters.map((c: any) => c.name)
-            const cleanText = about?.replace(/<\/?[^>]+(>|$)/g, "") || ""
+            const path = "/profile/" + encodeURIComponent(user)
+            const $ = await this.page(path).catch(error => {
+                if (error.response?.status === 404) return null
+                throw error
+            })
+            if (!$ || !$(".user-status").length) return this.invalidQuery(malEmbed)
+            const status = (key: string) => $(`.user-status-title:contains("${key}")`).next().text().trim() || "Unknown"
+            const stats = $(".stats.anime").text()
+            const stat = (key: string) => stats.match(new RegExp(key + "[\\s:]*([\\d.,]+)"))?.[1] || "Unknown"
+            const favorites = (category: string) => $(`.fav-slide-outer a[href*="/${category}/"] .title`)
+                .map((_, item) => $(item).text()).get().join(", ") || "None"
+            const about = $(".l-aboutme-contents").text().trim()
             malEmbed
-            .setURL(result.url)
-            .setImage(result.images.jpg.image_url)
+            .setURL("https://myanimelist.net" + path)
+            .setImage($(".user-image img").attr("data-src") || null)
             .setThumbnail("https://kisaragi.moe/assets/embed/mal.png")
             .setDescription(
-                `${discord.getEmoji("star")}_User:_ **${result.username}**\n` +
-                `${discord.getEmoji("star")}_Last Online:_ **${Functions.formatDate(result.last_online)}**\n` +
-                `${discord.getEmoji("star")}_Join Date:_ **${Functions.formatDate(result.joined)}**\n` +
-                `${discord.getEmoji("star")}_Birthday:_ **${Functions.formatDate(result.birthday)}**\n` +
-                `${discord.getEmoji("star")}_Location:_ **${result.location}**\n` +
-                `${discord.getEmoji("star")}_Days Watched:_ **${result.statistics.anime.days_watched}**\n` +
-                `${discord.getEmoji("star")}_Episodes Watched:_ **${result.statistics.anime.episodes_watched}**\n` +
-                `${discord.getEmoji("star")}_Entries:_ **${result.statistics.anime.total_entries}**\n` +
-                `${discord.getEmoji("star")}_Favorite Anime:_ ${Functions.checkChar(anime.join(", "), 100, " ")}\n` +
-                `${discord.getEmoji("star")}_Favorite Characters:_ ${Functions.checkChar(characters.join(", "), 100, " ")}\n` +
-                `${discord.getEmoji("star")}_Description:_ ${Functions.checkChar(cleanText, 1500, " ")}\n`
+                `${discord.getEmoji("star")}_User:_ **${user}**\n` +
+                `${discord.getEmoji("star")}_Last Online:_ **${status("Last Online")}**\n` +
+                `${discord.getEmoji("star")}_Join Date:_ **${status("Joined")}**\n` +
+                `${discord.getEmoji("star")}_Birthday:_ **${status("Birthday")}**\n` +
+                `${discord.getEmoji("star")}_Location:_ **${status("Location")}**\n` +
+                `${discord.getEmoji("star")}_Days Watched:_ **${stat("Days")}**\n` +
+                `${discord.getEmoji("star")}_Episodes Watched:_ **${stat("Episodes")}**\n` +
+                `${discord.getEmoji("star")}_Entries:_ **${stat("Total Entries")}**\n` +
+                `${discord.getEmoji("star")}_Favorite Anime:_ ${Functions.checkChar(favorites("anime"), 100, " ")}\n` +
+                `${discord.getEmoji("star")}_Favorite Characters:_ ${Functions.checkChar(favorites("character"), 100, " ")}\n` +
+                `${discord.getEmoji("star")}_Description:_ ${Functions.checkChar(about, 1500, " ")}\n`
             )
             return this.reply(malEmbed)
-
         }
 
-        let result: any
-        let query = this.anime || Functions.combineArgs(args, 1)
-        if (!query) {
-            result = await axios.get(`https://api.jikan.moe/v4/top/anime`).then((r) => r.data.data)
-        } else {
-            if (query.match(/myanimelist.net/)) {
-                query = query.match(/(?<=\/)(?:.(?!\/))+$/)[0].replace(/_/g, " ")
-            }
-            result = await axios.get(`https://api.jikan.moe/v4/anime?q=${query.trim()}`).then((r) => r.data.data)
+        const query = Functions.combineArgs(args, 1).trim()
+        const result = await this.search("anime", query, link?.[2])
+        if (!result.length) {
+            return this.invalidQuery(embeds.createEmbed()
+            .setAuthor({name: "my anime list", iconURL: "https://kisaragi.moe/assets/embed/mal.png", url: "https://myanimelist.net/"})
+            .setTitle(`**My Anime List Search** ${discord.getEmoji("raphi")}`))
         }
 
-        const malArray: any = []
-        for (let i = 0; i < Math.min(10, result.length); i++) {
+        const malArray: EmbedBuilder[] = []
+        for (const anime of result) {
+            const $ = anime.$
+            const field = (label: string) => $(`.dark_text:contains("${label}:")`).first().parent().text().split(":")[1]?.trim()
+            const [start, end] = (field("Aired") || "").split(" to ")
+            const date = (value: string) => value && value !== "?" ? value : "Unknown"
             const malEmbed = embeds.createEmbed()
-            const anime = result[i]
             malEmbed
             .setAuthor({name: "my anime list", iconURL: "https://kisaragi.moe/assets/embed/mal.png", url: "https://myanimelist.net/"})
             .setTitle(`**My Anime List Search** ${discord.getEmoji("raphi")}`)
             .setURL(anime.url)
-            .setImage(anime.images.jpg.image_url)
+            .setImage(anime.image)
             .setThumbnail("https://kisaragi.moe/assets/embed/mal.png")
             .setDescription(
-                `${discord.getEmoji("star")}_Anime:_ **${anime.title}**\n` +
-                `${discord.getEmoji("star")}_Episodes:_ **${anime.episodes}**\n` +
-                `${discord.getEmoji("star")}_Start Date:_ **${Functions.formatDate(anime.aired.from)}**\n` +
-                `${discord.getEmoji("star")}_End Date:_ **${Functions.formatDate(anime.aired.to)}**\n` +
-                `${discord.getEmoji("star")}_Members:_ **${anime.members}**\n` +
-                `${discord.getEmoji("star")}_Score:_ **${anime.score}**\n` +
-                `${discord.getEmoji("star")}_Rank:_ **${anime.rank}**\n` +
-                `${discord.getEmoji("star")}_Popularity:_ **${anime.popularity}**\n` +
-                `${discord.getEmoji("star")}_Description:_ ${Functions.checkChar(anime.synopsis, 1700, ".")}\n`
+                `${discord.getEmoji("star")}_Anime:_ **${anime.name}**\n` +
+                `${discord.getEmoji("star")}_Episodes:_ **${field("Episodes") || "Unknown"}**\n` +
+                `${discord.getEmoji("star")}_Start Date:_ **${date(start)}**\n` +
+                `${discord.getEmoji("star")}_End Date:_ **${date(end || start)}**\n` +
+                `${discord.getEmoji("star")}_Members:_ **${$(".members strong").first().text() || "Unknown"}**\n` +
+                `${discord.getEmoji("star")}_Score:_ **${$('[itemprop="ratingValue"]').first().text() || "Unrated"}**\n` +
+                `${discord.getEmoji("star")}_Rank:_ **${$(".ranked strong").first().text() || "Unknown"}**\n` +
+                `${discord.getEmoji("star")}_Popularity:_ **${$(".popularity strong").first().text() || "Unknown"}**\n` +
+                `${discord.getEmoji("star")}_Description:_ ${$('[itemprop="description"]').first().text().trim().slice(0, 1700)}\n`
             )
             malArray.push(malEmbed)
         }

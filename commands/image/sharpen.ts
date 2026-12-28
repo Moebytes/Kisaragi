@@ -64,7 +64,7 @@ export default class Sharpen extends Command {
         if (args[2]) {
             url = args[2]
         } else {
-            let messageID = args[1].match(/\d{10,}/)?.[0] || ""
+            const messageID = /\d{10,}/.exec(args[1])?.[0]
             if (messageID) {
                 const msg = message.channel?.messages.cache.get(messageID)
                 if (msg) url = msg.attachments.first()?.url || msg.embeds[0]?.image?.url
